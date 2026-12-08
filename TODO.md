@@ -10,7 +10,7 @@
   certified module issues certificates from an own CA) and, as the deployer
   EE lacks them, also `ansible.windows`/`microsoft.ad` from Galaxy.
 - **Hypervisor build cleanup** (AutoDeploy): the old reservation
-  of the old AD VM and its DNS host entry in the AutoDeploy-NGNG inventory
+  of the old AD VM and its DNS host entry in the AutoDeploy inventory
   are obsolete; this use case uses its own address (private repository).
 - **Self-service portal** for AD/AAP requests: deferred (bead-wd-0gnz.45.4).
 - **Later**: domain join of managed servers, Kerberos/WinRM with domain
