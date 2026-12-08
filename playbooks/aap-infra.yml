@@ -19,8 +19,10 @@
 # of the automation account, the base image's Administrator password and the
 # AutoDeploy CA key, from its inventory the CA certificate; the paths are in
 # aap-infra/. Then:
-#   1. hypervisor: DHCP host entry of win-ad on the management network, the
-#      win-ad VM from the Windows Server base image;
+#   1. hypervisor: the win-ad VM with AutoDeploy's shared role windows_vm
+#      (DHCP host entry on the management network, full disk copy
+#      <vm_dir>/win-ad.qcow2 of the Windows Server base image, virt-install,
+#      wait for the WinRM login; user decision 2026-12-08);
 #   2. win-ad: WinRM (Administrator with the base image password, also the
 #      domain Administrator's), evaluation rearm (only a VM created in this
 #      run, with a reboot), OS check, host name, evaluation activation (no
@@ -31,13 +33,16 @@
 #      the LDAP bind account and the demo users of the matrix;
 #   5. localhost: LDAPS answers with a certificate the AutoDeploy CA verifies.
 #
-# Rerunnable: an existing host entry or VM is left as it is; AD objects are
+# Rerunnable: an existing VM (and its host entry) is left as it is; AD objects are
 # declared state. no_log only where a value is not masked by the module's own
 # argument spec (vault loading, key file, connection passwords, set_fact). win-ad is not part of AAP's lifecycle: no destroy here.
 #
 # Needs in the execution environment: ansible.windows, microsoft.ad,
 # community.crypto (collections/requirements.yml; the deployer installs what
-# is missing), Python pywinrm and cryptography, an SSH client.
+# is missing), community.libvirt (the windows_vm role; from the deployer's
+# collections), Python pywinrm and cryptography, an SSH client; the role
+# windows_vm on ANSIBLE_ROLES_PATH (the deployer sets it to AutoDeploy's
+# playbooks/roles).
 
 - name: Build the targets from the -secrets checkout
   hosts: localhost
@@ -139,88 +144,27 @@
   gather_facts: false
   become: true
   vars:
-    network: "{{ hostvars['localhost'].ad_infra_network }}"
-    vm: "{{ hostvars['localhost'].ad_infra_vm }}"
-    image: "{{ hostvars['localhost'].ad_infra_image }}"
-    vm_disk: "{{ hostvars['localhost'].ad_infra_vm_dir }}/{{ vm.name }}.qcow2"
+    infra: "{{ hostvars['localhost'] }}"
   tasks:
-    # No certified module manages libvirt networks; virsh is the baseline.
-    - name: Read the management network
-      ansible.builtin.command:
-        argv: [virsh, net-dumpxml, "{{ network }}"]
-      register: network_xml
-      changed_when: false
-
-    # The management network belongs to the hypervisor build; only this
-    # use case's entry is added, once.
-    - name: Add the DHCP host entry of win-ad
-      ansible.builtin.command:
-        argv:
-          - virsh
-          - net-update
-          - "{{ network }}"
-          - add-last
-          - ip-dhcp-host
-          - "<host mac='{{ vm.mac }}' name='{{ vm.name }}' ip='{{ vm.ip }}'/>"
-          - --live
-          - --config
-      when: vm.mac | lower not in network_xml.stdout | lower
-      changed_when: true
-
-    - name: List the defined VMs
-      ansible.builtin.command:
-        argv: [virsh, list, --all, --name]
-      register: defined_vms
-      changed_when: false
-
-    # A defined VM is never touched. A disk left by an earlier failed run is
-    # overwritten, so virt-install only ever sees a complete copy.
-    - name: Copy the base image to the VM disk
-      ansible.builtin.command:
-        argv: [qemu-img, convert, -f, qcow2, -O, qcow2, -S, 4k, "{{ image.path }}", "{{ vm_disk }}"]
-      when: vm.name not in defined_vms.stdout_lines
-      changed_when: true
-
-    # e1000e NIC and a SATA disk: the image needs no VirtIO drivers.
-    - name: Create and start the VM
-      ansible.builtin.command:
-        argv:
-          - virt-install
-          - --import
-          - --name
-          - "{{ vm.name }}"
-          - --memory
-          - "{{ vm.memory_mib }}"
-          - --vcpus
-          - "{{ vm.vcpus }}"
-          - --machine
-          - q35
-          - --osinfo
-          - "{{ image.osinfo }}"
-          - --disk
-          - "path={{ vm_disk }},format=qcow2,bus=sata"
-          - --network
-          - "network={{ network }},mac={{ vm.mac }},model=e1000e"
-          - --graphics
-          - vnc,listen=127.0.0.1
-          - --boot
-          - "{{ image.boot }}"
-          - --noautoconsole
-      when: vm.name not in defined_vms.stdout_lines
-      changed_when: true
-
-    # Guards against an older VM of the same name with another NIC (and so
-    # another address).
-    - name: Read the VM's NICs
-      ansible.builtin.command:
-        argv: [virsh, domiflist, "{{ vm.name }}"]
-      register: vm_nics
-      changed_when: false
-
-    - name: Check that the VM has the configured NIC
-      ansible.builtin.assert:
-        that: vm.mac | lower in vm_nics.stdout | lower
-        fail_msg: "{{ vm.name }} exists without the NIC {{ vm.mac }}; remove the old VM first."
+    # Skipped when win-ad is defined: no DHCP entry, no disk, no wait. Exposes
+    # windows_vm_created (names of the VMs created in this run).
+    - name: Create the domain controller VM
+      ansible.builtin.include_role:
+        name: windows_vm
+      vars:
+        windows_vm_list:
+          - name: "{{ infra.ad_infra_vm.name }}"
+            image: "{{ infra.ad_infra_image.path }}"
+            osinfo: "{{ infra.ad_infra_image.osinfo }}"
+            uefi: "{{ infra.ad_infra_image.uefi }}"
+            vcpus: "{{ infra.ad_infra_vm.vcpus }}"
+            memory_mib: "{{ infra.ad_infra_vm.memory_mib }}"
+            nics:
+              - network: "{{ infra.ad_infra_network }}"
+                mac: "{{ infra.ad_infra_vm.mac }}"
+                ip: "{{ infra.ad_infra_vm.ip }}"
+        windows_vm_dir: "{{ infra.ad_infra_vm_dir }}"
+        windows_vm_wait_timeout: "{{ infra.ad_infra_wait_timeout }}"
 
 - name: Prepare the domain controller
   hosts: ad_dc
@@ -250,7 +194,7 @@
     # rearm needs a reboot.
     - name: Rearm the evaluation of a VM created in this run
       ansible.windows.win_command: cscript //nologo C:\Windows\System32\slmgr.vbs /rearm
-      when: infra.ad_infra_vm.name not in hostvars['hypervisor'].defined_vms.stdout_lines
+      when: infra.ad_infra_vm.name in hostvars['hypervisor'].windows_vm_created
       changed_when: true
       register: ad_rearm
 

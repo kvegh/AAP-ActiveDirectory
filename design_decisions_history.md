@@ -1,5 +1,17 @@
 # Design decisions history
 
+## win-ad from AutoDeploy's shared windows_vm role, address .30 (0.2.0) — 2026-12-08 13:52 CET
+
+User decisions (2026-12-08 CET, in chat; recorded in AutoDeploy `design_decisions_history.md`, "Shared Windows VM role for all Windows VMs", "Shared VM roles: detailed decisions", "Shared RHEL and Windows VM roles implemented", private "Address plan per project"):
+- `playbooks/aap-infra.yml` creates win-ad with AutoDeploy's role `windows_vm` (`include_role` on the hypervisor); the replaced code is deleted: DHCP host entry (`virsh net-update`), `virsh list`, `qemu-img convert`, `virt-install`, and the NIC check of an existing VM (dropped by decision). Rearm only when the role created win-ad (`hostvars['hypervisor'].windows_vm_created`); WinRM port wait, OS check, host name, activation, LDAPS and the forest unchanged. Disk name `<vm_dir>/win-ad.qcow2` unchanged (already `<name>.qcow2`).
+- DHCP reservation from this use case's configuration via the role (AutoDeploy removed win-ad from its network configuration). Address plan: Active Directory .30-.39; win-ad moves from `192.168.42.22` to `192.168.42.30` (private 0.2.0: infra configuration, LDAPS authenticator URI, AAP host `win-ad`; Windows patching private 1.7.0: shutdown host `win-ad`). The LDAPS certificate's IP SAN follows from the configuration when it is issued.
+Agent choices:
+- The role's list entry is built in the playbook from the existing private keys (`ad_infra_vm`, `ad_infra_image`, `ad_infra_network`), so the many `ad_infra_vm.ip` references stay; the private image key `boot: uefi` becomes `uefi: true` (the role's key).
+- `community.libvirt` (used only by the role) is not added to `collections/requirements.yml`: the nested deployer run sees AutoDeploy's collections (analysis `vm-roles-analysis/00-overview.md` section C), and adding it would make this use case's hub sync it too.
+- The WinRM port wait stays (it covers an existing win-ad; the role waits only for a VM it created).
+Verified locally: YAML load; `ansible-playbook --syntax-check` of every playbook in `localhost/ee-proj-aap-cac:2.0.0` (ansible-core 2.20.10) with `ANSIBLE_ROLES_PATH` = AutoDeploy `playbooks/roles` and the pinned collections from Galaxy in a temporary path (the EE lacks ansible.windows, microsoft.ad, community.crypto); the role's list entry and DHCP entry evaluated from the private configuration (`uefi` a boolean, `ip` .30). The `include_role` is dynamic, so the syntax check does not load the role itself.
+Not tested (full hardware reset test planned by the user): the role on libvirt, the WinRM login wait by delegation, a rebuild of win-ad at .30 with a new LDAPS certificate. An existing win-ad keeps .22 (the role does not touch defined VMs or their entries) and so no longer matches AAP's configuration once that is applied: rebuild win-ad before or with the next AD deploy.
+
 ## AutoDeploy references follow the rename (no NGNG names) — 2026-12-08 05:31 CET
 
 Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`, README), and the AutoDeploy inventory is named `AutoDeploy` (README, TODO; private v0.1.4 `ba7a063` changes its path and name in `aap-infra/ad-infra.yml`). Reference rename only, no behaviour change. Version 0.1.6. Implementation commit: `b4ffb7b`.

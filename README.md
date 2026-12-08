@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.1.6. Ansible Automation Platform (AAP) users sign in with their
+Version 0.2.0. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -90,10 +90,12 @@ vaulted `env_variables.yml`.
   management network (libvirt NAT, "internal")
      |-- AutoDeploy AAP VMs (DHCP): the deployer, the AD AAP (target)
      |-- win-ad   Windows Server 2025, AD DS + DNS, LDAPS on 636
-                  (libvirt DHCP host entry, fixed address)
+                  (libvirt DHCP host entry, fixed address in .30-.39)
 ```
 
 win-ad and the AD AAP share the management network of one KVM hypervisor.
+On it this use case uses the addresses .30-.39 (AutoDeploy address plan,
+user decision 2026-12-08; .20-.29 is Windows patching).
 AAP connects to win-ad by address (LDAPS and WinRM); no DNS entry is needed.
 
 ## Deploy flow
@@ -132,16 +134,23 @@ ansible-playbook --inventory localhost, --vault-id cac@<password file> \
   playbooks/aap-infra.yml
 ```
 
-Steps: DHCP host entry and VM on the hypervisor (`virsh`, `qemu-img`,
-`virt-install`, as in Windows patching); WinRM as Administrator with the
+Steps: the VM on the hypervisor with AutoDeploy's shared role `windows_vm`
+(`aap-autodeploy-configascode`, `playbooks/roles/windows_vm/`; user decision
+2026-12-08, shared with Windows patching): for a win-ad that is not defined
+yet a DHCP host entry from the private configuration, a full sparse copy of
+the base image to `<vm_dir>/win-ad.qcow2`, virt-install (q35, SATA, e1000e,
+VNC on 127.0.0.1, UEFI, not autostarted) and a wait for the WinRM login. An
+existing win-ad is not checked or changed (the former NIC check is dropped,
+user decision 2026-12-08). The deployer puts AutoDeploy's `playbooks/roles`
+on `ANSIBLE_ROLES_PATH`; a run by hand needs the same. Then WinRM as Administrator with the
 base image's password, which is also the domain Administrator's password
 (the forest keeps it; user decision 2026-11-26, no separate domain
 Administrator secret, no password change); evaluation rearm (new VM only); OS version check; host name; evaluation
 activation; LDAPS certificate; the forest (`microsoft.ad.domain`, reboots);
 OUs, groups, the LDAP bind account and the 12 users
 (`microsoft.ad.ou/group/user`, loops over the matrix); finally a TLS check
-of LDAPS against the AutoDeploy CA. Rerunnable: an existing host entry or VM
-is left as it is, AD objects are declared state, and a valid LDAPS
+of LDAPS against the AutoDeploy CA. Rerunnable: an existing VM (with its
+host entry) is left as it is, AD objects are declared state, and a valid LDAPS
 certificate is kept.
 
 **Evaluation rearm.** A win-ad created in this run gets
@@ -184,7 +193,9 @@ roots. AAP trusts the certificate because the AAP installer got the same CA
 (`ca_tls_cert`).
 
 Needs from the deployer's execution environment: Python `pywinrm` and
-`cryptography` (present in `ee-proj-aap-cac` 2.0.0), an SSH client; the
+`cryptography` (present in `ee-proj-aap-cac` 2.0.0), an SSH client,
+`community.libvirt` for the `windows_vm` role (from the deployer's own
+collections, which the nested run sees); the
 collections of `collections/requirements.yml` are installed by the deployer
 from the default galaxy server when the EE lacks them (it lacks all three).
 The deployer must run on an AAP VM of the same hypervisor (it reaches the
