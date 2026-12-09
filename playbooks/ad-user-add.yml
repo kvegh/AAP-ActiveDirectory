@@ -2,7 +2,8 @@
 # Part 2 of the demo, AD administration from AAP: creates one AD user in its
 # country OU and adds it to the global group of its country and role, with
 # the native microsoft.ad.user module. The user gets the shared demo password,
-# so it can sign in to AAP at once with the access of that group.
+# so it can authenticate to AAP. On affected AAP 2.7, controller permissions
+# can wait for the periodic resource sync; see ../README.md#aap-27-first-login-workaround.
 #
 # Variables, from the job template survey: ad_new_username, ad_new_country
 # (DK | NO | NZ | HU), ad_new_role (reader | executor | admin). From the

@@ -54,7 +54,8 @@ configuration (applied by Ansible) connects the two. AD ACLs are not imported.
 2. Sign in to the AD AAP as local admin (admin window).
 3. Open a private browser window for the AD test users.
 4. Check that the five projects synced and launch **Active Directory - Smoke
-   Test** (DK reader and NZ executor see exactly their job templates).
+   Test** (all 12 configured users have exact teams, resource visibility and
+   reader/executor/admin permissions in both gateway and controller).
 
 ## 3. Windows: the user and its groups
 
@@ -122,3 +123,11 @@ Membership changes take effect at the next sign-in.
 | LDAP login fails | username (short name), authenticator enabled, domain time, DNS, LDAPS certificate (signed by the AutoDeploy CA) |
 | Login works, teams missing | mapping trigger DNs (lowercase), nested group type; sign out and in again |
 | Resource missing or too visible | the team's roles against the matrix above; do not add broad roles |
+
+## First login on affected AAP 2.7
+
+The deployment prepares the 12 configured demo users and requires their access
+test to pass. **Add User** creates an AD account but does not apply the deployment
+workaround to that new identity. A new user's controller access can therefore
+wait for the existing periodic sync. See the [version-specific workaround and
+removal condition](../README.md#aap-27-first-login-workaround).

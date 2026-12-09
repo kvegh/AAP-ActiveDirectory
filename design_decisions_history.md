@@ -246,3 +246,78 @@ nothing is copied. Decisions tracked in bead-wd-0gnz.45.
   (old compact keys such as `DKlocal` dropped).
 - One shared, randomly generated password for the 12 demo users (one secret
   for the presenter), see the private repository.
+
+## 2026-12-09 16:20:11 CET — Diagnose permanent AD propagation and close the test gap
+
+The user explicitly requested a permanent correction after the manual native
+reconciliation repair. Do not call another manual sync or a broader baseline
+test a permanent fix. The old smoke test covered only two already-working
+accounts, so expand its existing native YAML to every configured user, exact
+team/resource visibility and reader/executor/admin capabilities. Existing URI
+calls are retained because management modules do not expose these end-user
+gateway/controller responses. No framework, scheduler, service, dependency,
+credential source or access policy is added.
+
+Work is isolated at published 0.2.0; another worker's unpublished 0.3.0 changes
+remain untouched. Working patch 0.2.1 contains the regression expansion only
+so far. YAML lint and syntax of both test files pass on existing core 2.20.10.
+Implementation commit, deployed regression and permanent propagation correction
+remain pending. Native diagnosis confirms a working 900-second reconciliation
+fallback and correct current JWT configuration, so guessing a new timer or
+vendor patch is not justified. A controlled temporary read-only identity test
+was proposed for first-login plus membership grant/removal and cleanup; native
+user approval is pending. No identity or membership changes are made while
+that decision is pending.
+
+## 2026-12-09 — First-login cache defect confirmed; native correction remains a proposal
+
+The user approved controlled testing at 18:20:52 CET. Four controlled temporary
+identity trials reproduced or isolated the first-login failure. The decisive
+snapshot at 19:56:08 CET showed no controller user record but a cached full
+permissions hash after a denied permission-push request. Removing only that
+test user's stale cache entry allowed normal first login to show the expected
+reader resources immediately. The native reconciliation command was not used
+for this confirmation. All temporary identities were subsequently removed from
+AD and both AAP services.
+
+The earlier hypothesis of an AD mapping delay is superseded by this evidence.
+The gateway mappings were committed and correct. Installed controller atomic
+request handling rolls back permission failures; the native cache currently
+publishes a success hash before database commit. Earlier source-only request
+tests had reverse-sync suppression and rollback, so those tests alone did not
+identify the cause.
+
+An explicitly uninstalled native cache proposal defers publication with Django
+transaction.on_commit. Five isolated transaction checks and independent source
+review passed. This is diagnostic validation, not live verification or a
+selected deployment architecture. The gateway's rejected permission push is a
+separate unresolved defect. No vendor patch, service restart, additional timer,
+package installation or weaker permission check was selected or performed.
+
+The proposed demo readiness sequence is authenticate demo users, run native
+reconciliation, then test access. It cannot cover arbitrary future first users
+and has not been approved or adopted. A native package correction has a vendor
+maintenance tradeoff and needs the user's deployment/ownership decision before
+implementation. A supported vendor fix remains preferable when verified.
+
+Working regression version 0.2.1 remains isolated and unpublished. Original
+unpublished 0.3.0 work remains untouched. Permanent implementation, deployment,
+verification and fix commit IDs remain pending; no acceptance is claimed.
+
+## 2026-12-09 22:41:23 CET — Adopt the version-specific AD deployment workaround
+
+The user explicitly authorized documentation, implementation and testing of a
+temporary workaround for the verified affected AAP version, and required the AD
+deployment use case to use it. This supersedes the earlier pending status for
+the demo preparation option. The uninstalled vendor-code proposal remains
+unselected; no packaged-code patch or restart is part of this solution.
+
+Use the existing content stage to authenticate the configured users, run native
+reconciliation only for AAP2.7/controller4.8.14, then require the expanded
+12-user access smoke test. Other known versions still run the smoke test; no
+fixed future version is assumed. The limitation for additional first-time users
+is explicit. This keeps native permissions and existing credentials and avoids
+a new service, timer or manually duplicated role assignments. Version0.3.0
+extends published0.2.0; unrelated unpublished0.3.0 work remains untouched in
+its original checkout. Implementation commit and live evidence follow after
+verification; this entry alone does not claim deployed success.

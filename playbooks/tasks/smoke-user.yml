@@ -1,0 +1,149 @@
+---
+# Keep raw HTTP results private; expose only explicit assertion summaries.
+- name: Verify AD user access
+  no_log: true
+  block:
+    - name: Read the gateway and controller identity
+      ansible.builtin.uri:
+        url: "{{ ad_smoke_aap_url }}/api/{{ item }}/"
+        url_username: "{{ smoke_user.username }}"
+        url_password: "{{ ad_demo_user_password }}"
+        force_basic_auth: true
+        validate_certs: true
+        return_content: true
+      loop:
+        - gateway/v1/me
+        - controller/v2/me
+      register: smoke_identities
+      failed_when: false
+      until: smoke_identities.status | default(-1) != 429
+      retries: 2
+      delay: 5
+
+    - name: Check both identities belong to the requested AD user
+      ansible.builtin.assert:
+        that:
+          - item.status == 200
+          - item.json.results | length == 1
+          - item.json.results[0].username == smoke_user.username
+        fail_msg: >-
+          {{ smoke_user.username }}: {{ item.item }} identity check failed
+          (HTTP {{ item.status | default('unknown') }}).
+      loop: "{{ smoke_identities.results }}"
+
+    - name: Read team memberships in both components
+      ansible.builtin.uri:
+        url: "{{ ad_smoke_aap_url }}{{ item.path }}?page_size=200"
+        url_username: "{{ smoke_user.username }}"
+        url_password: "{{ ad_demo_user_password }}"
+        force_basic_auth: true
+        validate_certs: true
+        return_content: true
+      loop:
+        - component: gateway
+          path: >-
+            /api/gateway/v1/users/{{
+            smoke_identities.results[0].json.results[0].id }}/teams/
+        - component: controller
+          path: >-
+            {{ smoke_identities.results[1].json.results[0].related.teams }}
+      register: smoke_teams
+      failed_when: false
+      until: smoke_teams.status | default(-1) != 429
+      retries: 2
+      delay: 5
+
+    - name: Check exact team memberships and complete responses
+      ansible.builtin.assert:
+        that:
+          - item.status == 200
+          - item.json.next is none
+          - item.json.count == item.json.results | length
+          - >-
+            (item.json.results | map(attribute='name') | sort)
+            == (smoke_user.expected_teams | sort)
+        fail_msg: >-
+          {{ smoke_user.username }}: {{ item.item.component }} teams
+          HTTP {{ item.status | default('unknown') }};
+          expected {{ smoke_user.expected_teams | sort }},
+          saw {{ item.json.results | default([]) | map(attribute='name') | sort }}.
+      loop: "{{ smoke_teams.results }}"
+
+    - name: Read country-scoped resources as the AD user
+      ansible.builtin.uri:
+        url: >-
+          {{ ad_smoke_aap_url }}/api/controller/v2/{{ item.endpoint
+          }}/?page_size=200&organization__name={{ ad_smoke_organization | urlencode }}
+        url_username: "{{ smoke_user.username }}"
+        url_password: "{{ ad_demo_user_password }}"
+        force_basic_auth: true
+        validate_certs: true
+        return_content: true
+      loop: "{{ smoke_resource_types }}"
+      register: smoke_resources
+      failed_when: false
+      until: smoke_resources.status | default(-1) != 429
+      retries: 2
+      delay: 5
+
+    - name: Check exact resource visibility and complete responses
+      ansible.builtin.assert:
+        that:
+          - item.status == 200
+          - item.json.next is none
+          - item.json.count == item.json.results | length
+          - >-
+            (item.json.results | map(attribute='name') | sort)
+            == (smoke_user.expected_resource_sets
+                | product(item.item.suffixes) | map('join') | sort)
+        fail_msg: >-
+          {{ smoke_user.username }}: {{ item.item.endpoint }}
+          HTTP {{ item.status | default('unknown') }};
+          expected {{ smoke_user.expected_resource_sets
+                      | product(item.item.suffixes) | map('join') | sort }},
+          saw {{ item.json.results | default([]) | map(attribute='name') | sort }}.
+      loop: "{{ smoke_resources.results }}"
+
+    - name: Check effective edit and template launch permissions
+      ansible.builtin.assert:
+        that:
+          - >-
+            item.json.results
+            | map(attribute='summary_fields.user_capabilities.edit', default='missing')
+            | reject('equalto', smoke_user.role == 'admin') | list | length == 0
+          - >-
+            item.item.endpoint != 'job_templates' or
+            (item.json.results
+            | map(attribute='summary_fields.user_capabilities.start', default='missing')
+            | reject('equalto', smoke_user.role != 'reader') | list | length == 0)
+        fail_msg: >-
+          {{ smoke_user.username }}: {{ item.item.endpoint }} permissions differ;
+          expected edit={{ smoke_user.role == 'admin' }},
+          template start={{ smoke_user.role != 'reader' }};
+          saw edit={{ item.json.results
+                      | map(attribute='summary_fields.user_capabilities.edit', default='missing') | list }},
+          start={{ item.json.results
+                   | map(attribute='summary_fields.user_capabilities.start', default='not applicable') | list }}.
+      loop: "{{ smoke_resources.results }}"
+  rescue:
+    - name: Report a sanitized failure for the AD user
+      ansible.builtin.fail:
+        msg: >-
+          {{ smoke_user.username }}: {{ ansible_failed_task.name }} failed.
+          {% if ansible_failed_task.action == 'ansible.builtin.assert' %}
+          {{ ansible_failed_result.results
+             | default([ansible_failed_result])
+             | selectattr('msg', 'defined') | map(attribute='msg')
+             | select('match', '^' ~ (smoke_user.username | regex_escape))
+             | join('; ') }}
+          {% else %}
+          Authentication, transport or rate limit prevented verification.
+          {% endif %}
+      no_log: false
+
+- name: Report the verified AD user
+  ansible.builtin.debug:
+    msg: >-
+      {{ smoke_user.username }}: gateway/controller teams,
+      resource visibility and permissions match.
+  no_log: false

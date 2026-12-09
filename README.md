@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.2.0. Ansible Automation Platform (AAP) users sign in with their
+Version 0.3.0. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -25,7 +25,7 @@ Two blocks:
    teams, teams with object-scoped roles over a country matrix.
 2. **AD user administration from AAP**: the job template
    **Active Directory - Add User** creates an AD user in a country and role
-   group; the user can sign in to AAP at once.
+   group; see the first-login limitation below.
 
 The presenter walkthrough is in [docs/demo-guide.md](docs/demo-guide.md).
 
@@ -67,7 +67,8 @@ playbooks/
   aap-infra.yml           domain controller VM, forest, AD objects, LDAPS
                           (AutoDeploy deployer, infra node)
   mock-regional-job.yml   inert job of the 10 regional job templates
-  smoke-test.yml          AD logins against the AAP API (job template)
+  smoke-test.yml          all-user AD access regression (job template)
+  tasks/smoke-user.yml    per-user team/resource/capability checks
   ad-user-add.yml         new AD user in a country/role group (job template)
 collections/
   requirements.yml        ansible.windows, microsoft.ad, community.crypto
@@ -118,8 +119,9 @@ runs three nodes:
    job templates **Active Directory - Smoke Test** and
    **Active Directory - Add User**.
 
-After the three nodes the demo is ready; **Active Directory - Smoke Test**
-is the functional check.
+The content node finishes with the version-specific first-login workaround
+and **Active Directory - Smoke Test**. The deployment succeeds only when the
+configured users pass that check; see the workaround section below.
 
 ### Infra: `playbooks/aap-infra.yml`
 
@@ -225,12 +227,26 @@ This is a functional demo, not a security reference.
 
 - `aap-infra.yml` ends with a TLS handshake to win-ad:636 verified against
   the AutoDeploy CA, plus a subject check.
-- **Active Directory - Smoke Test** signs in to the AAP API as
-  the DK reader and the NZ executor (basic authentication through the
-  LDAPS authenticator; the first sign-in creates the AAP user and applies
-  the maps) and compares the job templates each sees in the regional
-  organization with the matrix: DK reader = the DK-local, DK-EU-approved and
-  NO-EU-approved templates; NZ executor = the NZ-local templates.
+- **Active Directory - Smoke Test** signs in normally as all 12 configured
+  demo users through the LDAPS authenticator. It checks each user's exact
+  gateway and controller teams, visible regional job templates, inventories,
+  projects and credentials, plus 189 launch/edit permission assertions. Readers
+  cannot launch jobs; executors can launch within their scope; admins can edit
+  their scoped resources. No automation job is launched by this read-only test.
+  The existing private matrix supplies expectations; no demo identity or secret
+  is embedded in the code. Responses must be complete (no unvisited page).
+  HTTP 429 has two bounded five-second retries; other failures produce a failed
+  AAP job with a sanitized user/check summary.
+
+The URI calls are necessary here: object-management modules do not verify an
+end user's gateway membership and controller `user_capabilities` responses.
+This extends the existing native YAML test without a new framework or runtime
+dependency. The normal job needs the existing demo-user credential, inventory,
+trusted AAP certificate and matching private test expectations.
+
+A successful test of existing users does not establish cold first-login
+behavior. Controlled testing uses a separate temporary identity and preserves
+all configured demo users. The upstream defect and workaround limits are below.
 
 Local checks without targets: `ansible-playbook --syntax-check` on every
 playbook, `yamllint`.
@@ -241,9 +257,9 @@ playbook, `yamllint`.
   `aap-infra.yml`; one per job template.
 - Variables: snake_case; configuration prefixed `ad_infra_` (infra) and `ad_`
   (matrix, job templates); playbook-internal by purpose (`smoke_`, ...).
-- `no_log: true` only where a secret is not masked by the module's own
-  argument spec (vault loading, key file, connection passwords, `set_fact`,
-  the smoke test's API calls).
+- The smoke test defaults to `no_log: true`; only explicit sanitized failure
+  messages and per-user pass summaries are visible. Other playbooks keep their
+  existing secret protection.
 - Native modules first; inline PowerShell only for Windows licensing (no
   module), as in Windows patching.
 
@@ -261,3 +277,54 @@ evaluation activation, but they are deployed independently.
 `VERSION` holds the semantic version; history in
 [design_decisions_history.md](design_decisions_history.md), open work in
 [TODO.md](TODO.md).
+
+## AAP 2.7 first-login workaround
+
+[AAP-102555](https://redhat.atlassian.net/browse/AAP-102555) describes missing
+controller access on the first external-authenticator login. Gateway team
+membership exists, but its permission push is rejected with HTTP 403. The native
+resource sync later repairs the controller assignments. Our controlled tests also
+found a cached success hash surviving the rejected request's database rollback.
+
+AutoDeploy **0.22.0 or later** is required for this readiness sequence, with
+matching AD source and configuration **0.3.0**. Its AD content stage prepares the
+configured demo users before reporting success:
+
+1. Authenticate each configured demo user through gateway.
+2. On the verified affected combination, AAP **2.7** and controller **4.8.14**,
+   run `awx-manage resource_sync user team organization` in the existing
+   controller task container as its service owner.
+3. Run **Active Directory - Smoke Test** and require success for all 12 users,
+   exact gateway/controller teams, regional resources and effective permissions.
+
+Authentication must precede reconciliation: users who have never authenticated
+are absent from gateway and cannot be synchronized. Reconciliation checks both
+its exit code and its resource/assignment summaries; exit zero alone is
+insufficient. It reconciles the selected AAP's gateway resources, not AD itself.
+The existing private configuration and credentials supply all inputs.
+
+This is a deployment workaround for the configured users. It does not repair
+AAP's first-login implementation or prepare arbitrary users created later with
+**Add User**. Those users may lack controller access until the existing periodic
+sync runs (approximately 15 minutes). No vendor files, service restarts, new timer,
+manual role grants or permission exceptions are required.
+
+For other reported versions, the temporary reconciliation is skipped and the same
+access test still runs. This does not claim that a newer release fixes the bug.
+Missing version metadata fails readiness. After an AAP upgrade, verify a genuinely
+new user's immediate team-based access before removing or extending the version
+guard. Remove the workaround only after that regression passes without a sync.
+No fixed product version has been verified.
+
+`ansible.platform` and `ansible.controller` manage declared objects and grants;
+they do not expose the native resource-registry reconciliation operation. The
+installed management command addresses that gap. The smoke test retains URI
+requests because management modules do not show an ordinary user's effective
+permissions. API requests use the gateway URL with certificate verification, as
+required by the [AAP 2.7 CaC guidance](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/configure-set_up_automation_environment_for_casc).
+
+Repeat verification through the existing AD content deployment job, or launch
+**Active Directory - Smoke Test** alone for a read-only access check. The latter
+does not repair access. Both require the matching published source and private
+configuration, the saved demo-user credential, and trusted AAP TLS. A failed
+identity, team, resource or capability assertion fails the job.
