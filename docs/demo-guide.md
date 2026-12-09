@@ -111,8 +111,10 @@ patched or changed.
 2. The job creates the user with the native `microsoft.ad.user` module in OU
    `DK`, adds it to `<prefix>-GG-DK-reader` and gives it the shared demo
    password.
-3. Show the user in `dsa.msc`, then sign in with it in the private window:
-   same access as the DK reader, no AAP user or team created by hand.
+3. Show the user in `dsa.msc`, then sign in with it in the private window.
+   On affected AAP 2.7, controller access can wait for the existing periodic
+   sync (approximately 15 minutes). After synchronization, it has the same access
+   as the DK reader; no AAP user or team is created by hand.
 
 Membership changes take effect at the next sign-in.
 

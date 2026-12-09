@@ -321,3 +321,29 @@ a new service, timer or manually duplicated role assignments. Version0.3.0
 extends published0.2.0; unrelated unpublished0.3.0 work remains untouched in
 its original checkout. Implementation commit and live evidence follow after
 verification; this entry alone does not claim deployed success.
+
+Implementation references: public AD `ab678e9f07617422a083aa0496bee7d3d4abc279`;
+private AD CaC `b5a0766`; AutoDeploy integration `92e8ae6060ccab7f980e4fcda31c07c287e3b24d`.
+The observed controller DAB build was2.7.20261116; the runtime guard uses the
+reported gateway/controller API versions, not an inferred DAB version.
+
+## 2026-12-09 23:09:03 CET — Verify the deployed AD readiness workaround
+
+Two normal AD content deployments and both expanded 12-user smoke jobs passed
+on AAP 2.7/controller 4.8.14 with Python 3.12.15/core 2.20.10 in the existing
+immutable EE. A separately owned first-login reader had no controller record
+after gateway authentication. The integrated reconciliation completed before
+the periodic fallback, and its exact scoped access then passed eight API checks.
+
+The unchanged repeat preserved all identity and role-assignment IDs in both
+components. The temporary identity was removed from AD, gateway and controller;
+the original identities, resources and grants were preserved. Transient job
+history, project synchronization and temporary-key tasks are expected changes.
+
+The tested executable revisions are AD `ab678e9` and AutoDeploy `92e8ae6`,
+with private AD smoke inputs `b5a0766`. Later documentation commits do not
+change that tested behavior. This acceptance covers the content stage with
+working infrastructure/configuration, not a fresh infrastructure rebuild or
+a formal full-project audit. No vendor files, service restarts, new timer,
+credential source or permission policy were changed. The upstream first-login
+bug and the limitation for later users remain as documented.

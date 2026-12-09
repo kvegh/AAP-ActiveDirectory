@@ -328,3 +328,11 @@ Repeat verification through the existing AD content deployment job, or launch
 does not repair access. Both require the matching published source and private
 configuration, the saved demo-user credential, and trusted AAP TLS. A failed
 identity, team, resource or capability assertion fails the job.
+
+Validated on 9 December 2026 with AAP 2.7/controller 4.8.14 and the existing
+Python 3.12.15/core 2.20.10 EE: the normal AD content deployment and full
+twelve-user access test passed. A separately owned first-login reader obtained
+its exact scoped access after the integrated sync, before periodic fallback.
+The decision history records the repeated apply and preservation evidence.
+This test scope starts with working AD infrastructure/configuration; it does
+not claim a fresh infrastructure rebuild or a corrected vendor login path.
