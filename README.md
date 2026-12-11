@@ -11,6 +11,45 @@ This repository holds only execution code and documentation. Every
 environment value (domain, names, addresses, users) and every secret lives in
 the private repository `AAP-ActiveDirectory-secrets`.
 
+## Continuation and evidence boundaries
+
+The published baseline is **0.3.0** in this repository and its private
+companion. Read this README, the
+[decision history](design_decisions_history.md), [demo guide](docs/demo-guide.md)
+and [remaining work](TODO.md) together. The private companion owns the matrix,
+AAP object trees and encrypted inputs; AutoDeploy owns the shared VM role,
+shared CA/key source and content-stage readiness integration. Do not copy
+those shared protected values or restore archived Windows-owned AD code.
+
+The shared-role infrastructure path was exercised in the December 8–9
+rebuild with AD **0.2.0**. Its old two-user smoke passed only after background
+reconciliation; that result did not establish immediate first-login access.
+The [published cross-project record](https://github.com/kvegh/aap-autodeploy-configascode/blob/0a80236f32cedaf7bcfec0ab607fc4844a411457/design_decisions_history.md)
+preserves that earlier failure and recovery. Later **0.3.0** content-stage
+verification covers all twelve configured users, a separately owned cold user,
+an unchanged repeat and cleanup, as detailed below and in this repository's
+history. It starts with working infrastructure/configuration and does not
+establish a fresh 0.3.0 infrastructure rebuild or a vendor first-login fix.
+
+The old explanation of a possible AD mapping delay is superseded by the
+December 9 native authorization/rollback/cache evidence. The gateway's rejected
+permission push and the cached success state are distinct problems. An
+uninstalled cache-after-commit proposal was diagnostic work only; it was not
+selected as a vendor patch and does not fix the rejected gateway push.
+No fixed AAP version has been verified. Preserve the existing version guard,
+later-user limitation and cold-first-login removal test.
+
+Self-service password reset/unlock through Automation Portal remains deferred;
+the ordinary AAP UI was not accepted as that portal. Domain join, Kerberos,
+compliance and a broader repeat-run/formal review campaign also remain future
+work. Generic shutdown/retire belongs to AutoDeploy and has separate acceptance;
+its existence does not authorize VM retirement or replace this project's
+verification. Historical test permissions do not authorize a new live run.
+
+This documentation review changes no deployment. Repository-only continuation
+still needs the established protected access and current selected target;
+fresh-agent recreation has not been demonstrated by this review.
+
 ## Demo story
 
 > "We maintain people and their regional group memberships in Active

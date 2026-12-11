@@ -1,5 +1,49 @@
 # Design decisions history
 
+## Reconcile continuation, prior test coverage and deferred work — 2026-12-11 18:17:08 CET
+
+The user authorized documentation-only continuation work on December 11.
+This records existing decisions and source-backed deductions, not a new
+architecture, runtime authorization or vendor-code selection. The alternative
+of storing bulk chat/task history was excluded; owning Git documentation must
+explain the project independently.
+
+- AutoDeploy's published full-test record
+  `0a80236f32cedaf7bcfec0ab607fc4844a411457` establishes that the December
+  8–9 AD 0.2.0 deploy exercised `windows_vm` and the new AD configuration.
+  This supersedes the December 8 entry's then-current untested
+  infrastructure status. The old two-user smoke needed background
+  reconciliation; its eventual success is not cold-login acceptance.
+- Current 0.3.0 executable source is
+  `ab678e9f07617422a083aa0496bee7d3d4abc279`; the verified outcome history
+  is `de6a91014a9750f9dfa040b99b2020a66f10a8f6`. AutoDeploy integration
+  `92e8ae6060ccab7f980e4fcda31c07c287e3b24d` supplies the content-stage
+  sequence. The existing December 9 verification entry remains the detailed
+  authority for its tested scope and preservation evidence, not proof of
+  present runtime state or a fresh complete infrastructure rebuild.
+- Earlier mapping-delay/first-login race hypotheses are superseded by the
+  later controlled native evidence. A cache-after-commit proposal was
+  uninstalled diagnostic work; it does not correct gateway push authority.
+  The user selected the version-specific deployment workaround, not a
+  packaged vendor patch or service restart. The later-user limitation and
+  upgrade/removal regression remain necessary.
+- Self-service via Automation Portal was deferred on November 23; AAP UI
+  alone was not accepted for it. Domain join/Kerberos/compliance remain
+  later work. The broad repeat-run campaign (deferred December 4) and formal
+  after-rewrite review (deferred December 7) are not completed by the narrow
+  repeat and twelve-user checks.
+- Shared-role compatibility and generic VM lifecycle are owned by AutoDeploy;
+  AD owns its guest/matrix configuration and administration. Keep private
+  settings and shared protected-input references in their existing owners.
+  Historical tests convey no new target, credential or operational authority.
+
+The old reservation-cleanup TODO is superseded by the completed December 8
+shared-role migration; future cleanup still requires current identity evidence.
+README and existing TODO were reconciled using accessible actual project
+Codex/Claude work and Beads, excluding coordinator relays as independent
+proof. This is documentation validation, not a new live test, formal review,
+product-fix verification or fresh-agent recovery demonstration.
+
 ## win-ad from AutoDeploy's shared windows_vm role, address .30 (0.2.0) — 2026-12-08 13:52 CET
 
 User decisions (2026-12-08 CET, in chat; recorded in AutoDeploy `design_decisions_history.md`, "Shared Windows VM role for all Windows VMs", "Shared VM roles: detailed decisions", "Shared RHEL and Windows VM roles implemented", private "Address plan per project"):
