@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.4.0. Ansible Automation Platform (AAP) users sign in with their
+Version 0.4.1. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -151,20 +151,21 @@ vaulted `env_variables.yml`.
   Internet
      |
   management network (libvirt NAT, "internal")
-     |-- AutoDeploy AAP VMs (DHCP): the deployer, the AD AAP (target)
+     |-- AutoDeploy main AAP VM (DHCP): the deployer and the target AAP
      |-- win-ad   Windows Server 2025, AD DS + DNS, LDAPS on 636
                   (libvirt DHCP host entry, fixed address in .30-.39)
 ```
 
-win-ad and the AD AAP share the management network of one KVM hypervisor.
+win-ad and the main AAP share the management network of one KVM hypervisor.
 On it this use case uses the addresses .30-.39 (AutoDeploy address plan,
 user decision 2026-12-08; .20-.29 is Windows patching).
 AAP connects to win-ad by address (LDAPS and WinRM); no DNS entry is needed.
 
 ## Deploy flow
 
-The AD use case is deployed onto its own AutoDeploy AAP (an AAP VM
-of its own) with the AutoDeploy use case deployer, catalog entry
+The AD use case is deployed onto the main AAP (the first AAP AutoDeploy sets
+up; AD logins work beside the local users, tested on v39 on 2026-12-12; no
+separate AD AAP any more) with the AutoDeploy use case deployer, catalog entry
 **Active Directory** (`infra_repository: kvegh/AAP-ActiveDirectory`,
 `infra_ref: main`, `infra_playbook: playbooks/aap-infra.yml`). Its workflow
 runs three nodes:

@@ -1,5 +1,13 @@
 # Design decisions history
 
+## 2026-12-12 (CET): deploy target is the main AAP, version 0.4.1
+
+User decisions 2026-12-12 (CET): no separate AD guest AAP. AD and local logins
+work side by side in one AAP (AD use case deployed on the main AAP v39, smoke
+test passed), so this use case is deployed to AutoDeploy's main AAP (the first
+AAP it sets up). This repository stays a separate use case; the Windows
+patching use case does not bundle it. README topology and deploy flow updated.
+
 ## Move preparation to an explicit AD-owned job — 2026-12-12 17:57 CET documentation
 
 Implementation commit for the source changes in this entry: `1fd4fd18fe1db89a1994939c3e0a3e4a33ee9e37`.
