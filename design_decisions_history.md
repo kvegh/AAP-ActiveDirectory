@@ -2,6 +2,8 @@
 
 ## Move preparation to an explicit AD-owned job — 2026-12-12 17:57 CET documentation
 
+Implementation commit for the source changes in this entry: `1fd4fd18fe1db89a1994939c3e0a3e4a33ee9e37`.
+
 The user corrected the ownership boundary: AutoDeploy installs use-case
 configuration and must not run AD preparation or tests automatically. This
 supersedes the former content-stage invocation. Exact user-message time is
