@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.3.0. Ansible Automation Platform (AAP) users sign in with their
+Version 0.3.1. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -375,3 +375,10 @@ its exact scoped access after the integrated sync, before periodic fallback.
 The decision history records the repeated apply and preservation evidence.
 This test scope starts with working AD infrastructure/configuration; it does
 not claim a fresh infrastructure rebuild or a corrected vendor login path.
+
+## AD users have no e-mail address (on purpose)
+
+AAP 2.6 and later can attach an AD login to an existing AAP account with the
+same e-mail address, which could be a local superuser. The demo AD users are
+created without an e-mail attribute, so this cannot happen. Keep it that way
+when adding users (decision 2026-12-12).

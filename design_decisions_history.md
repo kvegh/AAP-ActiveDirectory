@@ -1,5 +1,15 @@
 # Design decisions history
 
+## 2026-12-12 (CET): AD users stay without e-mail, version 0.3.1
+
+User decision 2026-12-12 (CET): no e-mail addresses for the AD demo users for
+now. Reason: AAP 2.6+ matches accounts by e-mail on first login, so an AD user
+with the e-mail of an existing AAP account (e.g. the local superuser) would be
+attached to it; read from the upstream django-ansible-base source, not tested
+live. Without e-mail there is nothing to match. Alternative kept for later:
+turn the gateway's e-mail matching off. Context: AD now runs on the main AAP
+alongside local users (tested on v39, 2026-12-12).
+
 ## Reconcile continuation, prior test coverage and deferred work — 2026-12-11 18:17:08 CET
 
 The user authorized documentation-only continuation work on December 11.
