@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.3.1. Ansible Automation Platform (AAP) users sign in with their
+Version 0.4.0. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -18,7 +18,7 @@ companion. Read this README, the
 [decision history](design_decisions_history.md), [demo guide](docs/demo-guide.md)
 and [remaining work](TODO.md) together. The private companion owns the matrix,
 AAP object trees and encrypted inputs; AutoDeploy owns the shared VM role,
-shared CA/key source and content-stage readiness integration. Do not copy
+shared CA/key source and definition deployment. Do not copy
 those shared protected values or restore archived Windows-owned AD code.
 
 The shared-role infrastructure path was exercised in the December 8–9
@@ -49,6 +49,28 @@ verification. Historical test permissions do not authorize a new live run.
 This documentation review changes no deployment. Repository-only continuation
 still needs the established protected access and current selected target;
 fresh-agent recreation has not been demonstrated by this review.
+
+## Runtime inventory from Git (0.4.0)
+
+The private companion now supplies its runtime domain/connection values, host
+and WinRM group as standard `inventory/hosts.yml`. One manual content apply
+registers a native SCM source and private inventory-only project using the
+existing repository credential. Later runtime values refresh before jobs with
+cache timeout zero. Public playbooks remain in the existing public AAP project.
+Ordinary AAP objects, including the regional RBAC mock inventories, remain
+manual-apply. Infrastructure configuration and secrets keep their existing
+private owners.
+
+Use an existing Ansible installation for the source check:
+
+```sh
+ansible-inventory -i <private-checkout>/inventory/hosts.yml --list --export
+```
+
+Parser/semantic checks are local source validation. The new source must still be
+applied and verified on an authorized AAP, followed by the existing
+**Active Directory - Smoke Test** with its protected inputs. No new live migration,
+fresh infrastructure rebuild or vendor fix is established by this change.
 
 ## Demo story
 
@@ -106,7 +128,8 @@ playbooks/
   aap-infra.yml           domain controller VM, forest, AD objects, LDAPS
                           (AutoDeploy deployer, infra node)
   mock-regional-job.yml   inert job of the 10 regional job templates
-  smoke-test.yml          all-user AD access regression (job template)
+  prepare-demo-access.yml explicit affected-version preparation and full check
+  smoke-test.yml          all-user AD access regression (observational job)
   tasks/smoke-user.yml    per-user team/resource/capability checks
   ad-user-add.yml         new AD user in a country/role group (job template)
 collections/
@@ -158,9 +181,10 @@ runs three nodes:
    job templates **Active Directory - Smoke Test** and
    **Active Directory - Add User**.
 
-The content node finishes with the version-specific first-login workaround
-and **Active Directory - Smoke Test**. The deployment succeeds only when the
-configured users pass that check; see the workaround section below.
+The content node installs definitions only, including **Active Directory -
+Prepare demo access**. It runs neither that operation nor **Active Directory -
+Smoke Test**. Launch preparation or the observational test separately; see
+[explicit preparation](#explicit-demo-access-preparation).
 
 ### Infra: `playbooks/aap-infra.yml`
 
@@ -218,11 +242,12 @@ account (`vaulted_controller_credentials_hypervisor_ssh_key_data`),
 the Windows Server base image's local Administrator password
 (`vaulted_windows_base_image_admin_password`) and the CA key
 `vaulted_autodeploy_ca_key`; the certificate
-`autodeploy_ca_cert` from the AutoDeploy inventory file (paths in
-`aap-infra/ad-infra.yml`). The inventory file is read with `include_vars`,
-not `from_yaml`, because it has `!unsafe` values; only the certificate is
-used, which relies on the lazy templating of ansible-core 2.19 or later
-(checked in the deployer EE `ee-proj-aap-cac` 2.0.0, ansible-core 2.20).
+`all.vars.autodeploy_ca_cert` from AutoDeploy's standard YAML inventory
+`usecases/autodeploy/inventory/hosts.yml` (the private path is configured in
+`aap-infra/ad-infra.yml`). The inventory is loaded with `include_vars`; only the
+certificate is selected, leaving unrelated runtime expressions unevaluated.
+Version 0.4.0 requires the matching private AD 0.4.0 and AutoDeploy inventory
+migration; historical CoP inventory metadata is no longer the CA data source.
 
 The LDAPS certificate is issued on localhost with `community.crypto`
 (`x509_certificate`, provider `ownca`): subject and DNS SAN = the DC's FQDN
@@ -325,9 +350,10 @@ membership exists, but its permission push is rejected with HTTP 403. The native
 resource sync later repairs the controller assignments. Our controlled tests also
 found a cached success hash surviving the rejected request's database rollback.
 
-AutoDeploy **0.22.0 or later** is required for this readiness sequence, with
-matching AD source and configuration **0.3.0**. Its AD content stage prepares the
-configured demo users before reporting success:
+The historical AutoDeploy 0.22.0 / AD 0.3.0 content-stage integration performed
+this sequence automatically. That invocation is withdrawn in 0.4.0: AutoDeploy
+installs definitions only. The operator must explicitly launch **Active Directory -
+Prepare demo access** with matching AD source/configuration **0.4.0** to:
 
 1. Authenticate each configured demo user through gateway.
 2. On the verified affected combination, AAP **2.7** and controller **4.8.14**,
@@ -342,15 +368,15 @@ its exit code and its resource/assignment summaries; exit zero alone is
 insufficient. It reconciles the selected AAP's gateway resources, not AD itself.
 The existing private configuration and credentials supply all inputs.
 
-This is a deployment workaround for the configured users. It does not repair
+This is an explicitly launched workaround for the configured users. It does not repair
 AAP's first-login implementation or prepare arbitrary users created later with
 **Add User**. Those users may lack controller access until the existing periodic
 sync runs (approximately 15 minutes). No vendor files, service restarts, new timer,
 manual role grants or permission exceptions are required.
 
-For other reported versions, the temporary reconciliation is skipped and the same
-access test still runs. This does not claim that a newer release fixes the bug.
-Missing version metadata fails readiness. After an AAP upgrade, verify a genuinely
+The explicit job refuses unknown or unverified component versions before user
+login or reconciliation. Run the separate observational Smoke Test on other
+versions; this does not claim a newer release fixes the bug. After an AAP upgrade, verify a genuinely
 new user's immediate team-based access before removing or extending the version
 guard. Remove the workaround only after that regression passes without a sync.
 No fixed product version has been verified.
@@ -362,19 +388,67 @@ requests because management modules do not show an ordinary user's effective
 permissions. API requests use the gateway URL with certificate verification, as
 required by the [AAP 2.7 CaC guidance](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/configure-set_up_automation_environment_for_casc).
 
-Repeat verification through the existing AD content deployment job, or launch
-**Active Directory - Smoke Test** alone for a read-only access check. The latter
-does not repair access. Both require the matching published source and private
-configuration, the saved demo-user credential, and trusted AAP TLS. A failed
-identity, team, resource or capability assertion fails the job.
+Launch **Active Directory - Prepare demo access** explicitly to prepare the
+configured users and require the complete existing access test, or launch
+**Active Directory - Smoke Test** alone for an observational check. The latter
+never repairs access. Installing content runs neither job. Both require matching
+published source/private configuration and trusted AAP TLS. Failed identity,
+team, resource or capability assertions fail the job.
 
-Validated on 9 December 2026 with AAP 2.7/controller 4.8.14 and the existing
+Historical validation on 9 December 2026 used AAP 2.7/controller 4.8.14 and the existing
 Python 3.12.15/core 2.20.10 EE: the normal AD content deployment and full
 twelve-user access test passed. A separately owned first-login reader obtained
 its exact scoped access after the integrated sync, before periodic fallback.
 The decision history records the repeated apply and preservation evidence.
 This test scope starts with working AD infrastructure/configuration; it does
 not claim a fresh infrastructure rebuild or a corrected vendor login path.
+
+## Explicit demo-access preparation
+
+The new **Active Directory - Prepare demo access** job runs only when explicitly
+launched. Its `playbooks/prepare-demo-access.yml` first requires the native API
+credential's HTTPS origin to equal the fixed selected AAP, reads the existing
+Smoke Test definition and twelve-user matrix through certified controller lookup,
+and checks the exact affected AAP 2.7/controller 4.8.14 versions before changes.
+It resolves exactly one target reservation, authenticates the twelve configured
+users, preserves the complete-user-list/orphan guards, runs the existing native
+reconciliation and requires its complete error-free terminal summary. It then
+launches and waits for the unchanged observational Smoke Test.
+
+The native Machine credential **Active Directory AAP SSH** reuses the established
+shared automation key. Existing **AutoDeploy - AAP API** and **Active Directory
+demo user** credentials supply API access and the demo password. Runner owns the
+injected key lifecycle. Fixed nonsecret connection metadata is rendered from
+AutoDeploy's canonical runtime inventory during manual CaC apply; runtime needs
+no AutoDeploy checkout or Vault file. Existing SSH/TLS and selected-target
+sudo/service-owner controls remain. No credential source or identity is rotated.
+
+No certified configuration module exposes native `resource_sync`, so the guarded
+management command is retained. The certified lookup and job-launch module cover
+AAP definition access and the final test. Read-only URI calls retain the actual
+component/user response and normal AD authentication checks; admin object
+modules would bypass that path. No custom plugin, daemon or implicit job hook is
+introduced. The existing Add User later-login limitation remains.
+
+Run the local checks in the existing selected EE (core **2.20.10**, Python
+**3.12.15**), with declared collection pins already available from the Hub:
+
+```sh
+python3 -m unittest discover -s tests -v
+ansible-playbook -i localhost, --syntax-check playbooks/prepare-demo-access.yml
+```
+
+Six focused tests execute the actual origin/version/matrix/user/terminal-summary
+assertions with synthetic local inputs and prove failed checks stop successor
+tasks. They perform no API/SSH/model call. All six and the selected-EE syntax
+check passed using existing collections mounted read-only. The actual shared-CA
+reader fixture also passed without changing the certificate. Local core 2.16's
+eager evaluation is not the selected supported runtime; no fallback was added.
+The owning AD Hub requirements explicitly include `ansible.controller` 4.8.11,
+`community.general` 13.5.0, `community.libvirt` 2.4.0 and the existing filtering
+library 1.1.5 dependency, using the existing certified/community remotes before
+project sync. No AAP apply, new source sync or full explicit-job execution was
+performed for 0.4.0. Historical twelve-user acceptance is not evidence for the relocated job.
 
 ## AD users have no e-mail address (on purpose)
 

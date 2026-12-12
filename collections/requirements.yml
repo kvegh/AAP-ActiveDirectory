@@ -12,3 +12,10 @@ collections:
   # Only playbooks/aap-infra.yml: LDAPS certificate from the AutoDeploy CA.
   - name: community.crypto
     version: 3.6.0
+  # Explicit AD-owned preparation uses the existing base Hub pins.
+  - name: ansible.controller
+    version: 4.8.11
+  - name: community.general
+    version: 13.5.0
+  - name: community.libvirt
+    version: 2.4.0

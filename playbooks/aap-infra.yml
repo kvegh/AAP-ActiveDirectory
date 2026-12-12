@@ -93,12 +93,9 @@
         mode: "0600"
       no_log: true
 
-    # The certificate is a plain variable (autodeploy_ca_cert) of the
-    # AutoDeploy inventory file. include_vars, not lookup + from_yaml: the
-    # file has !unsafe values, which only Ansible's own loader reads. Only the
-    # certificate is used; ansible-core 2.19+ templates lazily, so the file's
-    # other templates (meant for AutoDeploy's runs) are never evaluated
-    # (checked in ee-proj-aap-cac 2.0.0, ansible-core 2.20).
+    # The shared certificate is a plain value in AutoDeploy's standard YAML
+    # inventory. Read only all.vars.autodeploy_ca_cert; unrelated runtime
+    # expressions belong to AutoDeploy jobs and remain unevaluated here.
     - name: Load the AutoDeploy inventory file (CA certificate)
       ansible.builtin.include_vars:
         file: "{{ autodeploy_secrets_dir }}/{{ ad_infra_autodeploy_ca.cert_file }}"
@@ -107,9 +104,7 @@
     - name: Write the AutoDeploy CA certificate
       ansible.builtin.copy:
         content: >-
-          {{ autodeploy_inventory_file.controller_inventories
-             | selectattr('name', 'equalto', ad_infra_autodeploy_ca.cert_inventory)
-             | map(attribute='variables.autodeploy_ca_cert') | first }}
+          {{ autodeploy_inventory_file.all.vars.autodeploy_ca_cert }}
         dest: "{{ ad_infra_tmp.path }}/autodeploy-ca.crt"
         mode: "0644"
 

@@ -128,8 +128,9 @@ Membership changes take effect at the next sign-in.
 
 ## First login on affected AAP 2.7
 
-The deployment prepares the 12 configured demo users and requires their access
-test to pass. **Add User** creates an AD account but does not apply the deployment
-workaround to that new identity. A new user's controller access can therefore
-wait for the existing periodic sync. See the [version-specific workaround and
-removal condition](../README.md#aap-27-first-login-workaround).
+Deployment installs definitions only. On the verified affected versions, an
+operator can explicitly launch **Active Directory - Prepare demo access** to
+prepare the twelve configured users and run their full access test. **Active
+Directory - Smoke Test** alone stays observational. **Add User** does not apply
+preparation to a new identity; its controller access may await periodic sync.
+See the [explicit operation and removal condition](../README.md#explicit-demo-access-preparation).

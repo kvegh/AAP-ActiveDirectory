@@ -1,5 +1,61 @@
 # Design decisions history
 
+## Move preparation to an explicit AD-owned job — 2026-12-12 17:57 CET documentation
+
+The user corrected the ownership boundary: AutoDeploy installs use-case
+configuration and must not run AD preparation or tests automatically. This
+supersedes the former content-stage invocation. Exact user-message time is
+unavailable. The ordinary Smoke Test remains observational; silently repairing
+permissions from that test was excluded.
+
+`playbooks/prepare-demo-access.yml` is exposed through manually launched
+**Active Directory - Prepare demo access**. It reads the existing Smoke Test
+matrix through certified controller lookup, requires the bound HTTPS origin to
+match the native API credential and refuses unverified versions before changes.
+Exact reservation, user-preservation and terminal-summary checks are retained;
+failure prevents the final full twelve-user test launch.
+
+A native Machine binding reuses the existing shared SSH identity; existing own-
+AAP API/demo-user credentials are reused. Nonsecret connection metadata is
+rendered during CaC apply from canonical AutoDeploy runtime inventory. Runtime
+has no AutoDeploy source or Vault-file dependency. Native credential lifecycle
+replaces the old temporary key-copy/cleanup code. No new credential source,
+rotation, vendor patch, service restart or live action is selected.
+
+The owning private AD Hub requirements explicitly carry the new controller,
+community.general/libvirt pins and the existing filtering-library dependency;
+existing remotes are reused instead of relying on an optional earlier use-case
+import. No live sync or installation occurred.
+
+Six focused guard tests passed in cached core2.20.10/Python3.12.15, as did the
+selected-EE syntax check and unchanged-CA fixture. Bare-image syntax initially
+lacked community.libvirt; a bounded rerun used existing installed collections
+mounted read-only, with no installation or download. No live AAP apply/job or
+full end-to-end migration acceptance occurred. Public/private feature version
+remains 0.4.0 for the combined uncommitted delivery; commit not yet assigned.
+
+## Read the shared CA from standard Git inventory (0.4.0) — 2026-12-12 17:45 CET documentation
+
+The user resumed the selected Git-sourced runtime inventory rollout; exact
+message time is unavailable. The private AD companion moves runtime values,
+hosts and groups to native YAML inventory and represents the SCM source through
+existing CaC. This public consumer now reads only
+`all.vars.autodeploy_ca_cert` from AutoDeploy's standard inventory, using the
+matching private source path. The obsolete named CoP inventory selector is
+removed. No certificate, key or protected value is copied into public source.
+
+This is the smallest coordinated compatibility change: retain the existing
+CA issuer, native include_vars/copy tasks, VM setup and authentication readiness
+workaround. There is no custom inventory plugin, alternate certificate store or
+credential-source change. Ordinary AAP objects still use manual apply; regional
+RBAC demonstration resources are unaffected.
+
+The native parser/semantic checks and scoped reader verification are development
+validation. No new AAP content apply or end-to-end migration was performed; the
+prior 0.3.0 twelve-user acceptance remains historical. Public/private source
+version 0.4.0 is prepared for coordinated publication; implementation commit is
+not yet assigned.
+
 ## 2026-12-12 (CET): AD users stay without e-mail, version 0.3.1
 
 User decision 2026-12-12 (CET): no e-mail addresses for the AD demo users for

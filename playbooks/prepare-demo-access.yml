@@ -1,0 +1,229 @@
+---
+# Explicit AD-owned operation; installing CaC never invokes this playbook.
+# Temporary AAP-102555 workaround and removal conditions:
+# ../README.md#explicit-demo-access-preparation
+- name: Prepare AD demo access on the explicitly selected AAP
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  no_log: true
+  vars:
+    ad_prepare_aap_token: "{{ lookup('ansible.builtin.env', 'CONTROLLER_OAUTH_TOKEN') }}"
+    ad_prepare_credential_host: "{{ lookup('ansible.builtin.env', 'CONTROLLER_HOST') }}"
+  tasks:
+    - name: Prepare the configured demo identities and verify their access
+      block:
+        - name: Require the bound target and matching native API credential
+          ansible.builtin.assert:
+            that:
+              - ad_prepare_aap_url is string
+              - ad_prepare_aap_url is match("^https://[^/?#]+$")
+              - ad_prepare_credential_host | regex_replace("/+$", "") == ad_prepare_aap_url
+              - ad_prepare_aap_token | length > 0
+              - ad_prepare_target_aap is match("^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+              - ad_prepare_connection.hypervisor_host | length > 0
+              - ad_prepare_connection.hypervisor_port | int > 0
+              - ad_prepare_connection.hypervisor_port | int < 65536
+              - ad_prepare_connection.automation_user | length > 0
+              - ad_prepare_connection.aap_install_user | length > 0
+              - ad_prepare_connection.network | length > 0
+            fail_msg: >-
+              The fixed AAP/SSH binding and existing native API credential must identify the same
+              selected target.
+        - name: Read the existing observational AD smoke-test definition
+          ansible.builtin.set_fact:
+            ad_prepare_smoke_templates: >-
+              {{ query('ansible.controller.controller_api', 'job_templates', query_params={'name':
+              'Active Directory - Smoke Test', 'organization__name': 'Default'}, host=ad_prepare_aap_url,
+              oauth_token=ad_prepare_aap_token, verify_ssl=True, expect_one=True, expect_objects=True)
+              }}
+        - name: Select exactly one existing AD smoke-test template
+          ansible.builtin.assert:
+            that:
+              - ad_prepare_smoke_templates | length == 1
+        - name: Select the configured observational AD test
+          ansible.builtin.set_fact:
+            ad_prepare_smoke_definition: "{{ ad_prepare_smoke_templates | first }}"
+        - name: Read its existing full user matrix
+          ansible.builtin.set_fact:
+            ad_prepare_smoke_vars: "{{ ad_prepare_smoke_definition.extra_vars | from_yaml }}"
+        - name: Require the complete existing twelve-user functional test
+          ansible.builtin.assert:
+            that:
+              - ad_prepare_smoke_definition.name == "Active Directory - Smoke Test"
+              - ad_prepare_smoke_definition.playbook == "playbooks/smoke-test.yml"
+              - ad_prepare_smoke_definition.summary_fields.project.name == "Active Directory"
+              - ad_prepare_smoke_definition.summary_fields.inventory.name == "Active Directory"
+              - ad_prepare_smoke_definition.timeout | int > 0
+              - ad_prepare_smoke_vars.ad_smoke_users | length == 12
+              - ad_prepare_smoke_vars.ad_smoke_users | unique(attribute="username") | length == 12
+              - >-
+                ad_prepare_smoke_vars.ad_smoke_aap_url | regex_replace("/+$", "") == ad_prepare_aap_url
+        - name: Read the target component versions
+          ansible.builtin.uri:
+            url: "{{ ad_prepare_aap_url }}/api/{{ item }}/ping/"
+            headers:
+              Authorization: "Bearer {{ ad_prepare_aap_token }}"
+            validate_certs: true
+          loop:
+            - gateway/v1
+            - controller/v2
+          register: ad_prepare_versions
+        - name: Require the verified affected AAP component versions
+          ansible.builtin.assert:
+            that:
+              - ad_prepare_versions.results | length == 2
+              - ad_prepare_versions.results[0].json.version == "2.7"
+              - ad_prepare_versions.results[1].json.version == "4.8.14"
+            fail_msg: >-
+              This workaround is verified only for AAP 2.7/controller 4.8.14; use the observational
+              smoke test on other versions.
+        - name: Add the deployment hypervisor for its reservation lookup
+          ansible.builtin.add_host:
+            name: ad_prepare_hypervisor
+            ansible_connection: ssh
+            ansible_host: "{{ ad_prepare_connection.hypervisor_host }}"
+            ansible_port: "{{ ad_prepare_connection.hypervisor_port }}"
+            ansible_user: "{{ ad_prepare_connection.automation_user }}"
+        - name: Read the target AAP network reservation
+          community.libvirt.virt_net:
+            name: "{{ ad_prepare_connection.network }}"
+            command: get_xml
+          delegate_to: ad_prepare_hypervisor
+          become: true
+          register: ad_prepare_network
+        - name: Select the requested AAP guest reservation
+          community.general.xml:
+            xmlstring: "{{ ad_prepare_network.get_xml }}"
+            xpath: "/network/ip/dhcp/host[@name='{{ ad_prepare_target_aap }}']"
+            content: attribute
+          delegate_to: ad_prepare_hypervisor
+          become: true
+          register: ad_prepare_reservation
+        - name: Require exactly one target AAP reservation
+          ansible.builtin.assert:
+            that: ad_prepare_reservation.matches | length == 1
+        - name: Add only the selected AAP guest
+          ansible.builtin.add_host:
+            name: ad_prepare_controller
+            ansible_connection: ssh
+            ansible_host: "{{ ad_prepare_reservation.matches[0].host.ip }}"
+            ansible_user: "{{ ad_prepare_connection.automation_user }}"
+        - name: Read the rootless container owner's account
+          ansible.builtin.getent:
+            database: passwd
+            key: "{{ ad_prepare_connection.aap_install_user }}"
+          delegate_to: ad_prepare_controller
+          register: ad_prepare_account
+        # Normal login creates the component identities and applies AD maps;
+        # object-management modules would bypass that authentication path.
+        - name: Authenticate each configured AD user once
+          ansible.builtin.uri:
+            url: "{{ ad_prepare_aap_url }}/api/controller/v2/me/"
+            url_username: "{{ item.username }}"
+            url_password: "{{ ad_demo_user_password }}"
+            force_basic_auth: true
+            validate_certs: true
+          loop: "{{ ad_prepare_smoke_vars.ad_smoke_users }}"
+          loop_control:
+            label: "{{ item.username }}"
+          register: ad_prepare_logins
+        - name: Check that every AD login returned the intended identity
+          ansible.builtin.assert:
+            that:
+              - item.json.results | length == 1
+              - item.json.results[0].username == item.item.username
+          loop: "{{ ad_prepare_logins.results }}"
+        - name: Read both complete user lists before native reconciliation
+          ansible.builtin.uri:
+            url: "{{ ad_prepare_aap_url }}/api/{{ item }}/users/?page_size=200"
+            headers:
+              Authorization: "Bearer {{ ad_prepare_aap_token }}"
+            validate_certs: true
+          loop:
+            - gateway/v1
+            - controller/v2
+          register: ad_prepare_users
+        - name: Require complete user lists for the preservation check
+          ansible.builtin.assert:
+            that:
+              - item.json.next is none
+              - item.json.count == item.json.results | length
+          loop: "{{ ad_prepare_users.results }}"
+        - name: Refuse controller users absent from gateway
+          ansible.builtin.assert:
+            that: >-
+              ad_prepare_users.results[1].json.results | map(attribute='username') | difference(
+                ad_prepare_users.results[0].json.results
+                | map(attribute='username') | list) | length == 0
+            fail_msg: Investigate unexpected component users before reconciliation.
+        # No certified AAP module exposes native resource_sync. Preserve the
+        # checked command and require its complete error-free terminal summary.
+        # Justification: ../README.md#explicit-demo-access-preparation
+        - name: Reconcile the native controller resources and assignments
+          ansible.builtin.command:
+            argv:
+              - podman
+              - exec
+              - automation-controller-task
+              - awx-manage
+              - resource_sync
+              - user
+              - team
+              - organization
+              - --retries
+              - '1'
+              - --retrysleep
+              - '1'
+              - --no-color
+          delegate_to: ad_prepare_controller
+          become: true
+          become_user: "{{ ad_prepare_connection.aap_install_user }}"
+          environment:
+            XDG_RUNTIME_DIR: >-
+              /run/user/{{ ad_prepare_account.ansible_facts.getent_passwd[ad_prepare_connection.aap_install_user][1]
+              }}
+          register: ad_prepare_sync
+          failed_when: false
+          changed_when: >-
+            ad_prepare_sync.stdout | regex_search('(Created|Updated|Deleted) [1-9][0-9]*') is not
+            none
+        - name: Require a successful terminal native assignment summary
+          ansible.builtin.assert:
+            that:
+              - ad_prepare_sync.rc == 0
+              - >-
+                ad_prepare_sync.stdout | regex_findall( '(?m)^Assignment sync completed: Created
+                [0-9]+ [|] Deleted [0-9]+ [|] Errors 0$') | length == 1
+              - >-
+                ad_prepare_sync.stdout | trim | regex_search('----- RESOURCE SYNC FINISHED -----$')
+                is not none
+              - ad_prepare_sync.stdout | regex_findall('(?m)^Processed [0-9]+ [|]') | length == 3
+              - >-
+                (ad_prepare_sync.stdout ~ ad_prepare_sync.stderr) | regex_search( '(?i)(sync failed|manifest.*not
+                found|incomplete|error deleting orphaned resource|(Errors|Conflict|Unavailable) [1-9][0-9]*)')
+                is none
+            fail_msg: Native synchronization did not establish an error-free completion.
+        - name: Run the existing full AD functional test
+          ansible.controller.job_launch:
+            name: "{{ ad_prepare_smoke_definition.name }}"
+            organization: Default
+            controller_host: "{{ ad_prepare_aap_url }}"
+            controller_oauthtoken: "{{ ad_prepare_aap_token }}"
+            validate_certs: true
+            wait: true
+            timeout: "{{ ad_prepare_smoke_definition.timeout }}"
+          register: ad_prepare_smoke_job
+      rescue:
+        - name: Report the failed explicit preparation stage without protected output
+          ansible.builtin.fail:
+            msg: >-
+              AD demo preparation failed at '{{ ansible_failed_task.name }}'; inspect the protected
+              job result.
+          no_log: false
+    - name: Report the completed observational AD smoke test
+      ansible.builtin.debug:
+        msg: >-
+          Job {{ ad_prepare_smoke_job.id }} — Active Directory - Smoke Test completed successfully.
+      no_log: false
