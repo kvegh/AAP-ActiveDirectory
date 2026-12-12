@@ -30,3 +30,22 @@
   limitation and removal regression.
 - **Broad repeat-run campaign and formal after-rewrite review** remain
   deferred; the verified narrow repeat does not complete either campaign.
+
+- **DNS self-healing demo prerequisites** (webinar demo: Zabbix detects that
+  DNS on win-ad fails, EDA reacts, AAP restarts the DNS service; playbook,
+  rulebook and activation are built live). Before the next run of that demo:
+  - DNS zone `server.lab` with the A record `dnshost` on win-ad (lost when
+    win-ad was rebuilt on 2026-12-12).
+  - A Zabbix server on the test hypervisor (retired 2026-12-11), with a host,
+    a `net.dns` lookup check of `dnshost.server.lab` against win-ad, a trigger
+    whose name contains "DNS", and an action plus media type that send the
+    event to the main AAP's EDA event stream.
+  - Zabbix must reach the main AAP by its public name (should work since the
+    internal hypervisor firewall block was removed, AutoDeploy 0.30.0; not
+    tested).
+  - On the main AAP: an EDA event stream, a decision environment and an EDA
+    credential that can launch job templates.
+  - Check that the AD use case's inventory "Active Directory" (win-ad) and
+    credential "Active Directory Domain Admin" serve as target and login for
+    the DNS restart job template.
+

@@ -1,5 +1,13 @@
 # Design decisions history
 
+## 2026-12-12 (CET): DNS demo prerequisites as TODO, version 0.4.2
+
+User decision 2026-12-12 (CET): document the prerequisites of the DNS
+self-healing webinar demo (zone on win-ad, Zabbix server and check, event
+route, EDA basics on the main AAP) as a TODO in this repository, because
+they depend on win-ad. They were lost in the test hypervisor cleanup of
+2026-12-11 and the win-ad rebuild of 2026-12-12.
+
 ## 2026-12-12 (CET): deploy target is the main AAP, version 0.4.1
 
 User decisions 2026-12-12 (CET): no separate AD guest AAP. AD and local logins
