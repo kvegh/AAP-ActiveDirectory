@@ -1,6 +1,10 @@
 # Active Directory login and administration with AAP
 
-Source version **0.5.0** (authoritative [`VERSION`](VERSION)) adds deployment-only
+Patch **0.5.1** adds linked supporting-code rationale at the two native filter
+callers and corrects the plugin-relative link. Functional 0.5.0 behavior and
+its existing test evidence are unchanged; no live deployment is inferred.
+
+Source version **0.5.1** (authoritative [`VERSION`](VERSION)) adds deployment-only
 removal receipts and exact shared VM consumer evidence. This is the coordinated
 source delivery from 0.4.3. Implementation `4950537fb90fb57a9a9c011a7cdd8e54a5103785` was independently
 verified on remote main; live deployment and cleanup remain unverified.

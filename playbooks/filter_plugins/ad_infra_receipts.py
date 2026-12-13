@@ -2,7 +2,7 @@
 
 CoP manages AAP objects, but does not model creation ownership of guest files
 and DHCP rows. This small validator makes no API, filesystem or subprocess calls.
-See README.md#deployment-only-infrastructure-receipts--first-draft.
+See ../../README.md#deployment-only-infrastructure-receipts--first-draft.
 """
 
 import copy

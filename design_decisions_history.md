@@ -1,5 +1,16 @@
 # Design decisions history
 
+## Link supporting-code callers (0.5.1) — 2026-12-13 CET
+
+A focused final instruction check found that the pure-data helper rationale
+existed, but its two native filter caller files lacked the required linked
+comments. Add those comments and correct the helper-relative README link.
+Parsed YAML equality proves runtime task semantics are unchanged. Existing
+0.5.0 native test evidence remains applicable; no redundant runtime rerun or
+formal-review acceptance is claimed. Implementation/publication reference will
+follow the patch commit.
+
+
 ## Publish lifecycle source 0.5.0 — 2026-12-13 13:06:49 CET
 
 Implementation commit `4950537fb90fb57a9a9c011a7cdd8e54a5103785` contains deployment-only VM receipt/shared-consumer

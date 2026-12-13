@@ -1,4 +1,6 @@
 ---
+# Native tasks own effects; the filter validates deployment provenance data only.
+# Justification: ../../README.md#deployment-only-infrastructure-receipts--first-draft.
 - name: Normalize current observed DC infrastructure
   ansible.builtin.set_fact:
     ad_receipt_applied: "{{ hostvars['hypervisor'].ad_receipt_observation | ad_infra_receipt_normalize }}"

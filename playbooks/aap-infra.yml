@@ -1,4 +1,6 @@
 ---
+# Native tasks own effects; the filter validates deployment provenance data only.
+# Justification: ../README.md#deployment-only-infrastructure-receipts--first-draft.
 # Infra of the Active Directory use case: everything outside AAP.
 #
 # Run once per target AAP by the AutoDeploy use case deployer (infra node), as
