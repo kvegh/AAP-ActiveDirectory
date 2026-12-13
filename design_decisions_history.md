@@ -1,5 +1,27 @@
 # Design decisions history
 
+## Canonical AAP use-case label (0.4.3) — 2026-12-13 10:39:49 CET
+
+The user approved `windows_ad` as the sole project classification on all owned
+active job templates, workflow templates where present, and inventories. This
+also covers the inert regional identity demo resources in their own organization.
+Use the existing CoP label/template definitions. Inventory label lists are
+post-dispatch relationship metadata: the pinned inventory role passes explicit
+known arguments and ignores this extra field; AutoDeploy owns the generic
+association step because the certified inventory module has no labels argument.
+No new importer, credential source, template, schedule, VM action, job execution,
+RBAC policy or deployment boundary is introduced.
+
+Source checks verify the complete expected label set and compare parsed objects
+with label fields removed to preserve all other definitions. These are source
+checks, not a live apply/reapply, functional workload test or formal review.
+Publication and target readback remain with the coordinating deployment owner.
+Label CaC implementation in the private companion: `c6d30e9544a8b8e96f44420762fe60cd34a99cdf`.
+
+
+Latest rollout scope: v41 only. Production/main AAP is excluded from all
+label mutations; no live application is claimed by this source entry.
+
 ## 2026-12-12 (CET): DNS demo prerequisites as TODO, version 0.4.2
 
 User decision 2026-12-12 (CET): document the prerequisites of the DNS

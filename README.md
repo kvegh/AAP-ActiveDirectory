@@ -1,6 +1,6 @@
 # Active Directory login and administration with AAP
 
-Version 0.4.2. Ansible Automation Platform (AAP) users sign in with their
+Version 0.4.3. Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -10,6 +10,26 @@ applied with the native `microsoft.ad` modules.
 This repository holds only execution code and documentation. Every
 environment value (domain, names, addresses, users) and every secret lives in
 the private repository `AAP-ActiveDirectory-secrets`.
+
+## AAP use-case label (0.4.3)
+
+The canonical AAP label is `windows_ad` on every active owned job template,
+workflow template where present, and inventory. The regional RBAC demo
+resources use the same label in their owning organization. Inventory `labels`
+are relationship metadata: the pinned certified inventory module does not expose
+that association, so AutoDeploy applies it through its maintained post-dispatch
+relationship step. The ordinary CoP roles continue to manage label definitions
+and template associations. No new template, schedule or workload is introduced.
+
+Only source parsing, exact label-set checks and preservation of other object
+fields have been verified for this patch. Live label readback and repeat-apply
+acceptance are recorded separately by the deployment owner; this source entry
+does not claim that either has run.
+
+
+
+The authorized label-only rollout target is v41 only. Production/main AAP is
+excluded. This does not deploy missing use cases or launch their workloads.
 
 ## Continuation and evidence boundaries
 
