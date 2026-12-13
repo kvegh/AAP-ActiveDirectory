@@ -1,5 +1,14 @@
 # Design decisions history
 
+## Publish deferred-work documentation — 2026-12-13 14:33:54 CET
+
+Documentation commit `79f040089803758c3d45891d06d010b7ad0e1dec` clarifies the
+existing TODO, README and decision history for the self-service portal and two
+deferred review campaigns. An ordinary SSH push was followed by an independent
+fresh remote lookup: `main` matched that exact commit at the timestamp above.
+Source remains 0.5.1. No portal deployment, live campaign or formal review was
+performed by this documentation delivery.
+
 ## Preserve deferred work in repository TODOs — 2026-12-13 CET
 
 The user requested review of unfinished Beads records, transfer of deferred work
