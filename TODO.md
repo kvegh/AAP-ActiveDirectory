@@ -1,8 +1,6 @@
 # TODO
 
-Source record IDs identify the deferred-work migration; continuation does not
-require the original Beads database. Necessity scores are agent estimates from
-the 2026-12-13 review, not new priorities or execution approvals.
+Deferred summaries; resume only with user direction. Scores are agent estimates.
 
 - **First deploy verified** (v33, 2026-11-24, Workflow 6 and Job 22 — Active
   Directory - Smoke Test): the deployer applies the role definitions and the
@@ -18,14 +16,10 @@ the 2026-12-13 review, not new priorities or execution approvals.
   December 8–9 rebuild exercised it. The former AutoDeploy reservation
   cleanup note is historical; inspect actual current identity/configuration
   before any further cleanup, rather than replaying that old instruction.
-- **Self-service portal** for password reset/unlock — source
-  `bead-wd-0gnz.45.4`, necessity **6/10**; deferred. Automation Portal is the
-  selected future interface; the ordinary AAP UI was not accepted as a
-  substitute. Resume only on user direction, then recheck supported product and
-  deployment prerequisites, capacity and the AD integration. Acceptance must
-  demonstrate the authorized reset/unlock actions through that portal, with
-  appropriate user access and preservation of unrelated accounts. This entry
-  selects no new infrastructure and authorizes no portal deployment.
+- **Self-service portal** (`bead-wd-0gnz.45.4`, **6/10**): deliver password
+  reset/unlock through Automation Portal after prerequisite review. Verify
+  scoped user access and preserve unrelated accounts; the ordinary AAP UI is
+  not the selected substitute. Portal deployment remains deferred.
 - **Later**: domain join of managed servers, Kerberos/WinRM with domain
   accounts, compliance checks; destroy job for win-ad.
 - **Windows Update on the domain controller**: off for now; add `win_updates`
@@ -37,22 +31,14 @@ the 2026-12-13 review, not new priorities or execution approvals.
   test as current access coverage. A fresh complete 0.3.0 infra rebuild and a
   vendor first-login fix remain unverified. Keep the README's later-user
   limitation and removal regression.
-- **Broad repeat-run/idempotency review** — source `bead-wd-0gnz.58`, necessity
-  **8/10**; deferred. When the user resumes this project's part of the campaign,
-  confirm the exact current source, runtime and authorized targets. Run the
-  intended operation twice, investigate every unexpected second-run change and
-  record fixes and actual outcomes in the repository's verification documentation.
-  Preserve unrelated identities/grants and the cold-first-login removal
-  regression. The verified narrow repeat does not authorize or complete this
-  broader campaign; historical test permissions do not authorize a new live run.
-- **Formal after-rewrite review** — source `bead-wd-0gnz.60`, necessity **8/10**;
-  deferred. Resume only on user direction, using the then-current full
-  [review policy](https://github.com/kvegh/Agent_generated_code_review/blob/main/README.md)
-  and this project's actual source/version. Agree the concrete review and test
-  scope, use existing approved tooling, and obtain approval before installing
-  any missing tool. Publish the dated findings, fixes, checks and remaining gaps
-  in this repository. Development checks and narrow passing runs are separate
-  evidence and do not establish formal-review acceptance.
+- **Repeat-run review** (`bead-wd-0gnz.58`, **8/10**): on authorized targets,
+  run the agreed operation twice, fix unexpected repeat changes and record
+  outcomes. Preserve identities, grants and the first-login removal regression;
+  earlier narrow tests do not complete this deferred campaign.
+- **Formal after-rewrite review** (`bead-wd-0gnz.60`, **8/10**): agree scope
+  on resumption, apply the current full [review policy](https://github.com/kvegh/Agent_generated_code_review/blob/main/README.md),
+  and publish dated findings, fixes and verification gaps. Existing development
+  checks do not establish formal acceptance.
 
 - **DNS self-healing demo prerequisites** (webinar demo: Zabbix detects that
   DNS on win-ad fails, EDA reacts, AAP restarts the DNS service; playbook,
