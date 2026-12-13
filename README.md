@@ -170,7 +170,11 @@ later-user limitation and cold-first-login removal test.
 Self-service password reset/unlock through Automation Portal remains deferred;
 the ordinary AAP UI was not accepted as that portal. Domain join, Kerberos,
 compliance and a broader repeat-run/formal review campaign also remain future
-work. Generic shutdown/retire belongs to AutoDeploy and has separate acceptance;
+work. [TODO.md](TODO.md) retains the portal's constraints and the two separate
+review campaigns' resume and acceptance conditions, with source record IDs and
+2026-12-13 necessity estimates. The old Beads database is not required to
+understand that deferred work. Generic shutdown/retire belongs to AutoDeploy
+and has separate acceptance;
 its existence does not authorize VM retirement or replace this project's
 verification. Historical test permissions do not authorize a new live run.
 

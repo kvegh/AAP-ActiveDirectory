@@ -1,5 +1,21 @@
 # Design decisions history
 
+## Preserve deferred work in repository TODOs — 2026-12-13 CET
+
+The user requested review of unfinished Beads records, transfer of deferred work
+into each owning project's TODOs, and closure only after that transfer. The exact
+user decision time is unavailable. Clarify the existing self-service portal
+entry (`bead-wd-0gnz.45.4`, agent necessity estimate 6/10) and distinguish this
+project's deferred broad repeat-run review (`bead-wd-0gnz.58`, 8/10) from formal
+after-rewrite review (`bead-wd-0gnz.60`, 8/10). These are estimates, not new user
+priorities. The ordinary AAP UI remains an unaccepted portal substitute.
+
+Record resume conditions and acceptance in the existing TODO rather than rely
+on the old tracker or create duplicate tasks. Preserve target/access boundaries,
+the first-login limitation, identity/grant preservation and historical evidence.
+This documentation transfer changes no source version, portal, runtime or
+permission and claims no new deployment, test or formal-review result.
+
 ## Publish caller-rationale patch 0.5.1 — 2026-12-13 13:28:02 CET
 
 Patch implementation `49c7a04ded03468dc41e8d2b114ae1ff61fab157` adds source comments, the corrected relative
