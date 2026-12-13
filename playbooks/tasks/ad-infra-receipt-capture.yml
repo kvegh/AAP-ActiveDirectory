@@ -1,0 +1,74 @@
+---
+# The pinned native libvirt collection has no capabilities host-UUID operation.
+- name: Read the actual libvirt provider capabilities
+  ansible.builtin.command:
+    argv: [virsh, --connect, 'qemu:///system', capabilities]
+  register: ad_receipt_capabilities
+  changed_when: false
+  check_mode: false
+
+# Native bounded reads only. The caller supplies its existing protected context.
+- name: List current domains before selecting the configured DC
+  community.libvirt.virt:
+    command: list_vms
+  register: ad_receipt_domains
+
+- name: Read the current domain controller identity
+  community.libvirt.virt:
+    command: get_xml
+    name: "{{ infra.ad_infra_vm.name }}"
+  when: infra.ad_infra_vm.name in ad_receipt_domains.list_vms
+  register: ad_receipt_domain
+
+# The native get_xml call exposes the current definition, without a persistent
+# XML flag. virsh supplies that exact read without another API client.
+- name: Read the persistent domain controller identity
+  ansible.builtin.command:
+    argv: [virsh, dumpxml, "{{ infra.ad_infra_vm.name }}", --inactive]
+  when: infra.ad_infra_vm.name in ad_receipt_domains.list_vms
+  changed_when: false
+  check_mode: false
+  register: ad_receipt_domain_config
+
+- name: Inspect the exact domain controller disk path
+  ansible.builtin.stat:
+    path: "{{ infra.ad_infra_vm_dir }}/{{ infra.ad_infra_vm.name }}.qcow2"
+    follow: false
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: ad_receipt_disk
+
+- name: Inspect the exact tracked UEFI variable file path
+  ansible.builtin.stat:
+    path: "{{ infra.ad_infra_vm_dir }}/{{ infra.ad_infra_vm.name }}.nvram"
+    follow: false
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  register: ad_receipt_nvram
+
+- name: Read current DHCP reservations on the configured management network
+  community.libvirt.virt_net:
+    command: get_xml
+    name: "{{ infra.ad_infra_network }}"
+  register: ad_receipt_network
+
+- name: Read persistent DHCP reservations on the configured management network
+  ansible.builtin.command:
+    argv: [virsh, net-dumpxml, "{{ infra.ad_infra_network }}", --inactive]
+  changed_when: false
+  check_mode: false
+  register: ad_receipt_network_config
+
+- name: Record actual selected DC file and DHCP observations
+  ansible.builtin.set_fact:
+    ad_receipt_observation:
+      capabilities_xml: "{{ ad_receipt_capabilities.stdout }}"
+      exists: "{{ infra.ad_infra_vm.name in ad_receipt_domains.list_vms }}"
+      domain_xml: "{{ ad_receipt_domain.get_xml | default('') }}"
+      domain_config_xml: "{{ ad_receipt_domain_config.stdout | default('') }}"
+      disk_stat: "{{ ad_receipt_disk.stat }}"
+      nvram_stat: "{{ ad_receipt_nvram.stat }}"
+      network_xml: "{{ ad_receipt_network.get_xml }}"
+      network_config_xml: "{{ ad_receipt_network_config.stdout }}"

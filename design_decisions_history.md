@@ -1,5 +1,147 @@
 # Design decisions history
 
+## 0.5.0 — Lifecycle source delivery metadata — 2026-12-13 13:03:43 CET
+
+Prepare the minor feature version from 0.4.3 to 0.5.0 for the user-authorized
+removal/shared-consumer implementation. VERSION remains the authoritative numeric
+version. This entry records final source behavior and verification; the earlier
+before-code decisions are preserved below.
+
+Add BIOS/UEFI deployment-only DC creation receipts, exact provider/domain and
+consumer references, prior-absence/current identity checks and guarded repeats.
+Unknown pre-existing DC bootstrap remains blocked. The existing certified AD/
+Windows modules and native libvirt interfaces retain operational ownership;
+no prior password, membership or certificate state is invented. In-guest data
+and snapshots retire with a proven last-consumer created VM, while pre-existing
+VMs, separate runtime-created resources and shared images remain preserved.
+
+All 14 focused receipt tests passed in 2.046s on core 2.20.10 / Python 3.12.15.
+The changed native capture task file passed focused strict offline production
+lint with 0 rule findings. These fixtures do not establish a new LDAPS deployment,
+first-login fix or live retirement result. Existing authentication limitations,
+protected-input boundaries and deferred reviews remain unchanged.
+
+Publication and live acceptance remain separate from prepared source metadata.
+No live action, credential change, model choice or new service is selected.
+The coordinating delivery records the actual implementation commit and fresh
+remote publication evidence after its serial commit/push; no commit is invented
+here. General shared-object usage/version negotiation remains deferred.
+
+
+## Shared VM producer source verification — 2026-12-13 12:58:10 CET
+
+Implemented the previously approved native provider/domain identity evidence.
+The producer reads actual libvirt capabilities host UUID, keeps full creation
+proof separate from selected created/reused consumer references, rejects nil or
+changed provider identities, and does not upgrade pre-existing/reused resources
+to created. References do not authorize unknown guest bootstrap.
+
+All14 focused receipt tests passed in2.046s on core2.20.10/Python3.12.15, including actual provider identity, references, nil/provider mismatch refusal, prior-creation repeats and unknown-controller guards.
+Existing strict refusal of unknown pre-existing controller bootstrap remains unchanged. A reference does not supply previous passwords, forest or membership state.
+
+Native producer task lint is focused/offline using existing tooling; source
+fixtures substitute external effects and do not establish live deployment or
+removal. No provider/guest API call, secret decryption, dependency installation or
+Git operation ran. General version negotiation remains deferred. Publication and
+actual functional acceptance remain separate; implementation commit references
+will be recorded by the coordinated serial delivery.
+
+
+## Shared VM consumer identity evidence — 2026-12-13 12:32:22 CET
+
+Recorded before producer code changes. The user approved one shared, whole-file
+Vault-encrypted VM registry in the existing private AutoDeploy CaC repository,
+alongside per-AAP state, with consumers keyed by AAP-instance/project pairs.
+Only the last consumer may retire a proven deployment-created VM as a volatile
+complete unit. Keep original creation provenance while any consumer remains;
+adding a reference cannot turn pre-existing/reused guests into created resources.
+Exact original user-message time is unavailable; this is the source record time.
+
+This project supplies actual provider/domain identities for selected created and
+reused guests. Read the libvirt capabilities host UUID through existing read-only
+virsh because the pinned native libvirt collection lacks that capability. Use
+provider UUID plus domain UUID, never a hostname alias, IP or credential field.
+Existing exact disk/NIC/NVRAM creation receipts remain authoritative for deletion;
+references do not authorize unknown guest mutation or bootstrap. Unknown or
+mismatched provider evidence must stop, not be guessed from current aliases.
+
+Reuse existing protected state/CAS/Vault/credential mechanisms. No service, CMDB,
+new dependency, helper framework or live target action is authorized by this
+producer change. General shared-object versioning remains deferred. Status:
+decision documented before implementation; source tests, publication/versioning
+and live acceptance will be evidenced separately by the coordinating delivery.
+
+
+
+## Deployment-created VMs include volatile workload contents — 2026-12-13 12:15:55 CET
+
+The user explicitly selected retirement of deployment-created VMs as complete
+units: “yes, retire them altogether. Workload data is volatile.” This includes
+later in-guest application data and snapshots belonging to those VMs. It resolves
+the earlier ambiguity about preserving all later workload effects. The exact
+user-message time is unavailable; this is the decision recording time.
+
+Pre-existing/reused VMs and separate resources created later by workload jobs
+remain outside this removal scope. For example, AutoDeploy-created AAP instances
+and an AIOps runtime-created TRA remain preserved. A reused Satellite is not
+adopted as deployment-created. VM UUID/provenance checks, shared backing-image
+protection and bounded disk/snapshot artifact selection remain mandatory; this
+decision grants no blanket deletion by name or label and starts no live cleanup.
+
+Alternative considered: block retirement after later workload state/snapshots.
+The user rejected that retention requirement for these volatile owned VM units.
+Implementation and source tests must cover the selected whole-VM boundary; live
+acceptance and publication remain separately evidenced.
+
+## Deployment-only AD infrastructure receipts — 2026-12-13 11:59:33 CET
+
+Record the user-approved removal boundary before implementation: only
+Deploy UseCase-created effects belong to removal. Protected per-instance
+receipts stay in private AutoDeploy CaC. AD owns a domain-controller VM and its
+in-guest configuration; generic native retirement owns the exact guest/disk/NIC/
+DHCP deletion path. This infrastructure playbook creates no separate network,
+AAP guest NIC or host service configuration.
+
+Unknown pre-existing domain controllers must be refused in tracked mode before
+guest changes. Reverting passwords, membership, forest promotion and certificates
+without original secret/configuration baselines would invent previous state.
+A complete prior receipt with the exact created UUID and unchanged disk/NIC
+identity may authorize a repeat on that already-owned guest. Ordinary untracked
+behavior remains compatible. CoP/native modules remain preferred; receipt
+comparison is data validation, not a second API client or framework.
+
+The existing shared VM role delegates UEFI NVRAM-path selection to libvirt.
+The parent stream selected a first-draft pre-effect refusal for tracked new UEFI
+creation instead of selecting another storage architecture. BIOS receipt support
+and existing owned-guest repeats can proceed within their recorded provenance.
+No live acceptance, secret decryption, publication or removal is claimed.
+Implementation commit: pending coordinating publication.
+
+### Explicit UEFI creation-file identity (same source work, time unknown CET)
+
+The initial UEFI refusal above is superseded by the coordinating stream's
+concrete requirement to support the configured AD UEFI guest. Existing
+`community.libvirt` 2.4.0 supports `boot: uefi` plus
+`boot_opts: {nvram: <absolute file>}`. The shared VM role adds an opt-in
+`nvram_path` inside its existing VM directory, with absence checks before DHCP
+or disk effects. Ordinary calls omit it and retain their prior behavior.
+Official [Ansible module documentation](https://docs.ansible.com/projects/ansible/latest/collections/community/libvirt/virt_install_module.html),
+[virt-install boot parser](https://github.com/virt-manager/virt-manager/blob/main/virtinst/cli.py)
+and [libvirt NVRAM documentation](https://libvirt.org/formatdomain.html#bios-bootloader)
+support the selected interface and native template initialization. Existing
+native collection command-building and stat/assert fixture checks passed; no
+live file creation or VM deployment was performed.
+
+AD source now captures before/applied identities, keeps earliest baseline and
+partial created-VM evidence, and requires final LDAPS verification before
+completeness. Unknown pre-existing controllers fail before guest changes; exact
+complete prior created UUID/disk/NIC/NVRAM/DHCP evidence permits repeat setup.
+No external reversal hook is needed because every persistent infrastructure
+effect is covered by the created DC's generic retirement receipt. AAP-side
+authentication/configuration reversal remains the coordinating CaC lifecycle's
+separate responsibility. Source checks are distinct from live acceptance.
+Implementation commit: pending coordinating publication.
+
 ## Canonical AAP use-case label (0.4.3) — 2026-12-13 10:39:49 CET
 
 The user approved `windows_ad` as the sole project classification on all owned

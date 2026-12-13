@@ -1,6 +1,53 @@
 # Active Directory login and administration with AAP
 
-Version 0.4.3. Ansible Automation Platform (AAP) users sign in with their
+Source version **0.5.0** (authoritative [`VERSION`](VERSION)) adds deployment-only
+removal receipts and exact shared VM consumer evidence. This is the coordinated
+source delivery from 0.4.3; publication and live acceptance are separate checks.
+No live deployment or cleanup is established by this version/documentation update.
+
+The coordinated **Remove UseCase from AAP** workflow plans first, cleans up
+tracked infrastructure, removes AAP content, reverses AAP configuration, then
+verifies the result. This repository supplies its infrastructure evidence and
+owning reversal behavior; the private CaC and CoP path manage AAP objects/settings.
+Only the last shared VM consumer may retire a proven deployment-created guest.
+That guest is a volatile complete unit, including its later workload data and
+snapshots. Pre-existing/reused VMs, separate workload-created resources and shared
+backend/base images remain preserved. Unknown provenance or later conflicting
+changes block cleanup rather than being guessed away.
+
+## Shared VM consumers across AAP instances
+
+Source verification: **all 14 focused receipt tests passed in 2.046s** on
+ansible-core **2.20.10** / Python **3.12.15**. Coverage includes actual provider
+identity, references, nil/provider mismatch refusal, prior-creation repeats and
+unknown-controller guards.
+Unknown pre-existing controller bootstrap remains blocked. A consumer reference
+does not supply previous passwords, forest or membership state.
+These are isolated source fixtures, not a live provider/guest read or a deployed
+removal test. Commits and fresh remote publication remain part of the
+coordinated delivery. General shared-object versioning stays deferred.
+
+The user approved one shared, whole-file Vault-encrypted VM consumer registry in
+private AutoDeploy CaC, alongside its per-AAP records. Consumers are exact
+AAP-instance/project pairs. A deployment-created VM is retired only after its
+last consumer releases it; its original creation evidence remains provenance,
+not per-project ownership. Reused/pre-existing VMs do not become deployment-created
+when another use case references them.
+
+This owning deployment emits the actual libvirt provider UUID from the
+capabilities host UUID and the exact domain UUID for every selected created or
+reused guest. Provider aliases, IP addresses, names and credential fields are not
+provider identity. References do not authorize unknown guest bootstrap or replace
+creation/file/NIC/NVRAM evidence. Existing mutation guards, protected inputs and
+shared backend/base-image preservation remain in force.
+
+The existing native libvirt collection does not expose host capabilities UUID;
+a bounded read-only `virsh capabilities` supplies that missing observation. No
+new helper, dependency, service, CMDB or credential source is selected. The
+approved decision was recorded before producer changes. Publication and live
+acceptance remain separate outcomes.
+
+Ansible Automation Platform (AAP) users sign in with their
 Active Directory (AD) account over LDAPS. AD group membership decides which
 AAP teams they join, and the teams hold scoped permissions on regional
 automation resources. AAP also administers the AD side: the domain
@@ -10,6 +57,61 @@ applied with the native `microsoft.ad` modules.
 This repository holds only execution code and documentation. Every
 environment value (domain, names, addresses, users) and every secret lives in
 the private repository `AAP-ActiveDirectory-secrets`.
+
+## Deployment-only infrastructure receipts — first draft
+
+The approved Remove UseCase from AAP scope covers only effects created by
+Deploy UseCase. This project records exact deployment-created domain
+controller identities in protected per-AAP-instance receipts held by the
+existing private AutoDeploy CaC repository. Generic bounded retirement removes
+only proven last-consumer guests and their recorded disk/NVRAM/DHCP resources.
+Separate workload-created resources and unrelated/pre-existing guests stay outside
+selection; later data inside a deployment-created DC retires with that VM.
+
+A tracked deployment must refuse to change an unknown pre-existing domain
+controller. AD passwords, forest promotion, users, group membership and installed
+certificates cannot be reversed safely without their original protected state.
+Only a complete previous receipt proving the exact deployment-created UUID and
+unchanged disk/NIC identities permits continued configuration of that guest.
+Ordinary deployments without receipt output keep their existing behavior.
+
+Tracked new UEFI creation binds its VARS file to
+`<existing_vm_dir>/<name>.nvram` through the existing shared `windows_vm` role's
+optional native `boot_opts.nvram` argument. Before deployment the disk, NVRAM
+file and matching current/persistent DHCP reservation must be absent. Readback
+must prove the actual UUID, disk, NIC/MAC/IP and NVRAM path, with regular files
+and unchanged shared network structure. BIOS guests omit NVRAM ownership.
+This supersedes the initial pre-effect UEFI refusal recorded in the history;
+it adds no directory, service or credential source.
+
+AutoDeploy passes `usecase_infra_receipt_file` and optionally
+`usecase_infra_previous_receipt_file`. An incomplete receipt is written before
+effects, actual created identities are retained before guest configuration, and
+completeness is set only after every selected stage and the existing verified
+LDAPS handshake succeeds. Earliest baseline and prior exact creation identity
+survive repeats. Partial failures require explicit reconciliation.
+
+`external_effects` and `hooks` are empty deliberately: no separate network,
+hypervisor service, AAP guest interface or host configuration is changed. All
+persistent effects are within the recorded created DC and its exact disk/NVRAM/
+DHCP identities; the generic retirement path handles those. No previous password,
+certificate or AD membership value is guessed or restored on an unknown guest.
+
+`playbooks/filter_plugins/ad_infra_receipts.py` is a pure-data provenance
+validator. CoP manages AAP objects and does not model file-creation ownership or
+DC rollback. The helper uses standard XML parsing and Ansible's error type,
+with no API, filesystem or subprocess effects. Existing native libvirt modules,
+one bounded persistent-XML `virsh` read and the existing certified Windows/AD
+modules perform the actual work. The native module has no persistent-XML flag,
+which is the reason for that specific read fallback.
+
+Run source regressions in the existing Ansible Python environment:
+`python3 -m unittest discover -s tests -p test_ad_infra_receipts.py -v`.
+The focused suite exercises fresh BIOS/UEFI receipts, exact repeats, unknown
+preexisting DC refusal, orphan/collision guards, changed identities, partial
+failure and native capture/prior-load expressions. These source checks do not
+establish live creation, LDAPS configuration or retirement. A full authorized
+deployment/removal functional run remains required; no target action is implied.
 
 ## AAP use-case label (0.4.3)
 
@@ -21,11 +123,10 @@ that association, so AutoDeploy applies it through its maintained post-dispatch
 relationship step. The ordinary CoP roles continue to manage label definitions
 and template associations. No new template, schedule or workload is introduced.
 
-Only source parsing, exact label-set checks and preservation of other object
-fields have been verified for this patch. Live label readback and repeat-apply
+For the earlier 0.4.3 label patch, verification covered source parsing, exact
+label sets and preservation of other object fields. Live label readback and repeat-apply
 acceptance are recorded separately by the deployment owner; this source entry
 does not claim that either has run.
-
 
 
 The authorized label-only rollout is limited to the selected base-configured
@@ -33,8 +134,10 @@ test AAP. Production/main AAP is excluded. This does not deploy missing use case
 
 ## Continuation and evidence boundaries
 
-The published baseline is **0.3.0** in this repository and its private
-companion. Read this README, the
+The earlier continuation checkpoint recorded **0.3.0** in this repository and
+its private companion. Source subsequently advanced through **0.4.3**; this
+coordinated lifecycle source is **0.5.0**. Those historical acceptance records
+do not establish a fresh 0.5.0 deployment or removal. Read this README, the
 [decision history](design_decisions_history.md), [demo guide](docs/demo-guide.md)
 and [remaining work](TODO.md) together. The private companion owns the matrix,
 AAP object trees and encrypted inputs; AutoDeploy owns the shared VM role,
@@ -250,7 +353,7 @@ rearm only.
 
 | Variable | Content |
 | --- | --- |
-| `usecase_target_aap` | target AAP VM name (not used by this playbook) |
+| `usecase_target_aap` | target AAP instance identity, binding tracked receipts |
 | `usecase_secrets_dir` | checkout of `AAP-ActiveDirectory-secrets` |
 | `autodeploy_secrets_dir` | checkout of the AutoDeploy private repository |
 | vault ID `cac` | opens both vaults (same password) |

@@ -34,8 +34,9 @@
 #   5. localhost: LDAPS answers with a certificate the AutoDeploy CA verifies.
 #
 # Rerunnable: an existing VM (and its host entry) is left as it is; AD objects are
-# declared state. no_log only where a value is not masked by the module's own
-# argument spec (vault loading, key file, connection passwords, set_fact). win-ad is not part of AAP's lifecycle: no destroy here.
+# declared state. Logging is protected by default. Receipt-aware mode refuses
+# unknown pre-existing guests before changing them. Retirement is a separate
+# explicitly requested operation; this playbook never destroys a guest.
 #
 # Needs in the execution environment: ansible.windows, microsoft.ad,
 # community.crypto (collections/requirements.yml; the deployer installs what
@@ -48,6 +49,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   tasks:
     - name: Require the AutoDeploy private checkout from the deployer
       ansible.builtin.assert:
@@ -134,9 +137,98 @@
         ansible_password: "{{ autodeploy_vault.vaulted_windows_base_image_admin_password }}"
       no_log: true
 
+    - name: Materialize the existing shared-role VM specification
+      ansible.builtin.set_fact:
+        ad_infra_guest_spec:
+          name: "{{ ad_infra_vm.name }}"
+          image: "{{ ad_infra_image.path }}"
+          osinfo: "{{ ad_infra_image.osinfo }}"
+          uefi: "{{ ad_infra_image.uefi }}"
+          vcpus: "{{ ad_infra_vm.vcpus }}"
+          memory_mib: "{{ ad_infra_vm.memory_mib }}"
+          nics:
+            - network: "{{ ad_infra_network }}"
+              mac: "{{ ad_infra_vm.mac }}"
+              ip: "{{ ad_infra_vm.ip }}"
+
+    - name: Bind new tracked UEFI variable storage within the existing VM directory
+      ansible.builtin.set_fact:
+        ad_infra_guest_spec: >-
+          {{ ad_infra_guest_spec | combine({
+             'nvram_path': ad_infra_vm_dir ~ '/' ~ ad_infra_vm.name ~ '.nvram'}) }}
+      when:
+        - usecase_infra_receipt_file is defined
+        - ad_infra_image.uefi | bool
+
+    - name: Initialize protected AD receipt inputs
+      ansible.builtin.set_fact:
+        ad_receipt_definition:
+          name: "{{ ad_infra_vm.name }}"
+          disk: "{{ ad_infra_vm_dir }}/{{ ad_infra_vm.name }}.qcow2"
+          nvram: "{{ ad_infra_vm_dir }}/{{ ad_infra_vm.name }}.nvram"
+          uefi: "{{ ad_infra_image.uefi | bool }}"
+          network: "{{ ad_infra_network }}"
+          mac: "{{ ad_infra_vm.mac | lower }}"
+          ip: "{{ ad_infra_vm.ip }}"
+      when: usecase_infra_receipt_file is defined
+
+    - name: Load the previous complete-or-partial owning receipt when passed
+      ansible.builtin.include_vars:
+        file: "{{ usecase_infra_previous_receipt_file }}"
+        name: ad_receipt_loaded_previous
+      when:
+        - usecase_infra_receipt_file is defined
+        - usecase_infra_previous_receipt_file is defined
+
+    - name: Select the loaded prior receipt without fact-precedence shadowing
+      ansible.builtin.set_fact:
+        ad_receipt_previous: "{{ ad_receipt_loaded_previous | default({}) }}"
+      when: usecase_infra_receipt_file is defined
+
+- name: Read the domain controller baseline before any hypervisor or guest changes
+  hosts: hypervisor
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  become: true
+  vars:
+    infra: "{{ hostvars['localhost'] }}"
+  tasks:
+    - name: Capture actual existing DC files and management DHCP identities
+      ansible.builtin.import_tasks: tasks/ad-infra-receipt-capture.yml
+      when: usecase_infra_receipt_file is defined
+
+- name: Validate and persist AD provenance before any deployment effects
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  tasks:
+    - name: Normalize the exact domain controller baseline
+      ansible.builtin.set_fact:
+        ad_receipt_before: "{{ hostvars['hypervisor'].ad_receipt_observation | ad_infra_receipt_normalize }}"
+      when: usecase_infra_receipt_file is defined
+
+    - name: Refuse unknown pre-existing controllers and preserve the earliest baseline
+      ansible.builtin.set_fact:
+        ad_receipt_pending: >-
+          {{ ad_receipt_previous | ad_infra_receipt_start(
+             ad_receipt_before, ad_receipt_definition, usecase_target_aap) }}
+      when: usecase_infra_receipt_file is defined
+
+    - name: Save incomplete evidence before any DC deployment changes
+      ansible.builtin.copy:
+        dest: "{{ usecase_infra_receipt_file }}"
+        content: "{{ ad_receipt_pending | to_nice_json }}"
+        mode: '0600'
+      when: usecase_infra_receipt_file is defined
+
 - name: Create the domain controller VM on the hypervisor
   hosts: hypervisor
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   become: true
   vars:
     infra: "{{ hostvars['localhost'] }}"
@@ -147,23 +239,41 @@
       ansible.builtin.include_role:
         name: windows_vm
       vars:
-        windows_vm_list:
-          - name: "{{ infra.ad_infra_vm.name }}"
-            image: "{{ infra.ad_infra_image.path }}"
-            osinfo: "{{ infra.ad_infra_image.osinfo }}"
-            uefi: "{{ infra.ad_infra_image.uefi }}"
-            vcpus: "{{ infra.ad_infra_vm.vcpus }}"
-            memory_mib: "{{ infra.ad_infra_vm.memory_mib }}"
-            nics:
-              - network: "{{ infra.ad_infra_network }}"
-                mac: "{{ infra.ad_infra_vm.mac }}"
-                ip: "{{ infra.ad_infra_vm.ip }}"
+        windows_vm_list: "{{ [infra.ad_infra_guest_spec] }}"
         windows_vm_dir: "{{ infra.ad_infra_vm_dir }}"
         windows_vm_wait_timeout: "{{ infra.ad_infra_wait_timeout }}"
+
+- name: Read the domain controller identities immediately after VM creation
+  hosts: hypervisor
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  become: true
+  vars:
+    infra: "{{ hostvars['localhost'] }}"
+  tasks:
+    - name: Capture the actual newly created or previously owned domain
+      ansible.builtin.import_tasks: tasks/ad-infra-receipt-capture.yml
+      when: usecase_infra_receipt_file is defined
+
+- name: Retain created DC identities before configuring the guest
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  tasks:
+    - name: Save verified identities while guest configuration is still incomplete
+      ansible.builtin.import_tasks: tasks/ad-infra-receipt-persist.yml
+      vars:
+        ad_receipt_finalize: false
+      when: usecase_infra_receipt_file is defined
 
 - name: Prepare the domain controller
   hosts: ad_dc
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   vars:
     infra: "{{ hostvars['localhost'] }}"
     # Installed Windows license with a product key (the CIM class of slmgr).
@@ -246,6 +356,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   vars:
     ad_dc_fqdn: "{{ ad_infra_vm.hostname }}.{{ ad_domain.dns_domain }}"
     tmp: "{{ ad_infra_tmp.path }}"
@@ -315,6 +427,8 @@
 - name: Install the forest and the AD objects
   hosts: ad_dc
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   vars:
     infra: "{{ hostvars['localhost'] }}"
     tmp: "{{ infra.ad_infra_tmp.path }}"
@@ -433,10 +547,12 @@
       loop_control:
         label: "{{ item.username }}"
 
-- name: Verify LDAPS and clean up
+- name: Verify LDAPS after all domain controller changes
   hosts: localhost
   connection: local
   gather_facts: false
+  any_errors_fatal: true
+  no_log: true
   tasks:
     # NTDS opens 636 shortly after boot.
     - name: Verify that LDAPS answers with a certificate of the AutoDeploy CA
@@ -455,6 +571,47 @@
         that: ad_ldaps_check.subject.CN == ad_infra_vm.hostname ~ '.' ~ ad_domain.dns_domain
         fail_msg: "LDAPS serves {{ ad_ldaps_check.subject }}"
 
+
+- name: Read the final domain controller infrastructure after LDAPS verification
+  hosts: hypervisor
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  become: true
+  vars:
+    infra: "{{ hostvars['localhost'] }}"
+  tasks:
+    - name: Capture the final selected domain and DHCP state
+      ansible.builtin.import_tasks: tasks/ad-infra-receipt-capture.yml
+      when: usecase_infra_receipt_file is defined
+
+- name: Finalize the protected AD infrastructure receipt
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  tasks:
+    - name: Require actual LDAPS subject verification before claiming completeness
+      ansible.builtin.assert:
+        that:
+          - ad_ldaps_check.subject.CN == ad_infra_vm.hostname ~ '.' ~ ad_domain.dns_domain
+        quiet: true
+      when: usecase_infra_receipt_file is defined
+
+    - name: Save complete evidence only after every selected deploy stage succeeded
+      ansible.builtin.import_tasks: tasks/ad-infra-receipt-persist.yml
+      vars:
+        ad_receipt_finalize: true
+      when: usecase_infra_receipt_file is defined
+
+- name: Remove temporary AD deployment keys and certificates
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  no_log: true
+  tasks:
     - name: Remove the temporary keys and certificates
       ansible.builtin.file:
         path: "{{ ad_infra_tmp.path }}"

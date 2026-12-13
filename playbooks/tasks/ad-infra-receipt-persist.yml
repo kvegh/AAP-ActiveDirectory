@@ -1,0 +1,18 @@
+---
+- name: Normalize current observed DC infrastructure
+  ansible.builtin.set_fact:
+    ad_receipt_applied: "{{ hostvars['hypervisor'].ad_receipt_observation | ad_infra_receipt_normalize }}"
+
+- name: Validate actual created identities and selected infrastructure effects
+  ansible.builtin.set_fact:
+    ad_receipt_output: >-
+      {{ ad_receipt_previous | ad_infra_receipt_finish(
+         ad_receipt_before, ad_receipt_applied, ad_receipt_definition,
+         hostvars['hypervisor'].windows_vm_created, usecase_target_aap,
+         ad_receipt_finalize | default(false)) }}
+
+- name: Persist protected provenance with completeness only after final verification
+  ansible.builtin.copy:
+    dest: "{{ usecase_infra_receipt_file }}"
+    content: "{{ ad_receipt_output | to_nice_json }}"
+    mode: '0600'
