@@ -19,7 +19,8 @@ Publication and target readback remain with the coordinating deployment owner.
 Label CaC implementation in the private companion: `c6d30e9544a8b8e96f44420762fe60cd34a99cdf`.
 
 
-Latest rollout scope: v41 only. Production/main AAP is excluded from all
+Latest label rollout scope: the selected base-configured test AAP only.
+Production/main AAP is excluded from all
 label mutations; no live application is claimed by this source entry.
 
 ## 2026-12-12 (CET): DNS demo prerequisites as TODO, version 0.4.2
