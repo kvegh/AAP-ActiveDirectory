@@ -1,8 +1,9 @@
 # Active Directory login and administration with AAP
 
 Patch **0.5.1** adds linked supporting-code rationale at the two native filter
-callers and corrects the plugin-relative link. Functional 0.5.0 behavior and
-its existing test evidence are unchanged; no live deployment is inferred.
+callers and corrects the plugin-relative link. Patch implementation `49c7a04ded03468dc41e8d2b114ae1ff61fab157`
+is fresh remote-verified. Functional 0.5.0 behavior and its existing test evidence
+are unchanged; no live deployment is inferred.
 
 Source version **0.5.1** (authoritative [`VERSION`](VERSION)) adds deployment-only
 removal receipts and exact shared VM consumer evidence. This is the coordinated

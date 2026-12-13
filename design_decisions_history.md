@@ -1,5 +1,14 @@
 # Design decisions history
 
+## Publish caller-rationale patch 0.5.1 — 2026-12-13 13:28:02 CET
+
+Patch implementation `49c7a04ded03468dc41e8d2b114ae1ff61fab157` adds source comments, the corrected relative
+justification link and patch metadata/documentation. Parsed YAML equality and
+Python parsing passed; runtime task behavior is unchanged from the verified
+0.5.0 feature. SSH push was independently checked with a fresh remote main
+lookup. No live apply or repeated runtime test is claimed for comment-only edits.
+
+
 ## Link supporting-code callers (0.5.1) — 2026-12-13 CET
 
 A focused final instruction check found that the pure-data helper rationale
